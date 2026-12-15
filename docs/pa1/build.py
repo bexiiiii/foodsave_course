@@ -16,7 +16,7 @@ CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 TITLE = "FoodSave: A Digital Platform for Discounted Food Sales and Food Waste Reduction"
 REPO = "https://github.com/bexiiiii/foodsave_course"
 CODE_REPO = "https://github.com/foodsave-kz/foodsave-backend"
-BOARD = "https://github.com/bexiiiii/foodsave_course/issues  (task list; add the board link here)"
+BOARD = "https://github.com/bexiiiii/foodsave_course/issues (tasks T1–T12 as GitHub issues with priority, deadline and estimate)"
 SNAPSHOT = "commit 883048b on branch main of the code repository, 8 December 2026"
 
 CSS = """
@@ -398,8 +398,16 @@ def pa1(name):
 <h3>B.3 Synthesis</h3>{SYNTHESIS}
 <h3>B.4 Baseline</h3>{BASELINE}
 <h3>B.5 Technology stack and trade-offs</h3>
-<p>We compare each choice with the requirement and with real alternatives. The trade-offs are
-maintainability, performance, security, cost and team skills [8].</p>{STACK}
+<p>We follow Richards &amp; Ford [8]: first we name the architecture characteristics that the system
+must support (Ch. 4–5), then we choose the architecture style (Ch. 18). For FoodSave the main
+characteristics are: correct orders and payments (reliability), fast search (performance),
+recovery after a failure (recoverability), security, and low cost. No style is the best for all of
+them; every choice is a trade-off (Ch. 2). Microservices give fault isolation, but they cost more
+to run and to test. A service-based style or a modular monolith is cheaper for a small team. We
+keep the services because they already exist and work, and we reduce the cost: all services run
+on one server and are deployed together.</p>
+<p>The table compares each choice with the requirement and with real alternatives. The trade-offs
+are maintainability, compatibility, performance, security, cost and team skills.</p>{STACK}
 <h2>C. Scope and success criteria</h2>
 <h3>C.1 Scope</h3>{SCOPE}
 <h3>C.2 MVP for the 150-hour course</h3>{MVP}
@@ -410,7 +418,8 @@ in the prior load test (176 ms, 3 November 2026).</p>
 <p><b>Course repository (public):</b> {REPO} — reports and a copy of the code (8 December 2026, without server files).<br>
 <b>Main code repository, full history (private; access for the instructor by invitation):</b> {CODE_REPO}<br>
 <b>Task board:</b> {BOARD}<br>
-<b>Prior-work snapshot:</b> {SNAPSHOT}. Only work after this snapshot is course work.</p>
+<b>Prior-work snapshot:</b> {SNAPSHOT}. Only work after this snapshot is course work.<br>
+<b>Development evidence:</b> issue history in the course repository; commit history in the main code repository.</p>
 <h3>Contribution statement</h3>{responsibilities(name)}
 <h3>Plan (task board)</h3>{board(name)}
 <h2>AI Use Statement</h2>{AI_USE}

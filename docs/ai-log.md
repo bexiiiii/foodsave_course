@@ -10,3 +10,8 @@ Key prompts given to AI tools for course documents. Tool: Claude (Anthropic) thr
 Notes:
 - Sources the AI could not open (UNEP report page, Too Good To Go company site, JMIR study) are not used as direct evidence. UNEP numbers come from the UN News article; Too Good To Go numbers come from Wikipedia.
 - Objectives, MVP and task hours were proposed by the AI and must be confirmed by the author.
+
+| Date | Document | Prompt (short) | What the AI did | Checked by author |
+|---|---|---|---|---|
+| 2026-12-15 | Course repository | "Duplicate our repository there" | Checked the code for secrets, removed server files, pushed a copy of the code without history | to check |
+| 2026-12-15 | PA1 report, task board | "Do exactly what the assignment asks" | Compared the report with every requirement, added the Richards & Ford paragraph, created tasks T1–T12 as GitHub issues | to check |
