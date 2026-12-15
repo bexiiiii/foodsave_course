@@ -20,22 +20,23 @@ BOARD = "https://github.com/bexiiiii/foodsave_course/issues (tasks T1–T12 as G
 SNAPSHOT = "commit 883048b on branch main of the code repository, 8 December 2026"
 
 CSS = """
-@page { size: A4; margin: 11mm 17mm; }
+@page { size: A4; margin: 20mm 20mm; }
 * { box-sizing: border-box; }
-body { font-family: "Times New Roman", Times, serif; font-size: 11.5pt; line-height: 1.42; color: #16202b; margin: 0; }
-h1 { font-size: 19pt; line-height: 1.2; margin: 0 0 3pt; color: #0b3d6b; }
-h2 { font-size: 13.5pt; margin: 15pt 0 5pt; color: #0b3d6b; border-bottom: 1.2pt solid #0b3d6b; padding-bottom: 2pt; break-after: avoid; }
-h3 { font-size: 11pt; margin: 10pt 0 3pt; break-after: avoid; }
-p { margin: 0 0 6pt; }
-ul { margin: 0 0 6pt; padding-left: 15pt; }
+body { font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.35; color: #000; margin: 0; }
+h1 { font-size: 16pt; line-height: 1.25; margin: 0 0 4pt; text-align: center; }
+h2 { font-size: 14pt; margin: 14pt 0 5pt; break-after: avoid; }
+h3 { font-size: 12pt; margin: 10pt 0 3pt; break-after: avoid; }
+p { margin: 0 0 6pt; text-align: justify; }
+ul { margin: 0 0 6pt; padding-left: 18pt; }
 li { margin-bottom: 2pt; }
-.meta { color: #44515e; margin-bottom: 8pt; }
-table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt; font-size: 10.5pt; line-height: 1.36; }
-th { background: #0b3d6b; color: #fff; text-align: left; padding: 4pt 6pt; vertical-align: top; }
-td { border: 0.6pt solid #b8c2cc; padding: 4pt 6pt; vertical-align: top; }
+.meta { text-align: center; margin-bottom: 10pt; }
+table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt; font-size: 11pt; line-height: 1.25; }
+th { text-align: left; font-weight: bold; padding: 3pt 5pt; vertical-align: top; border: 0.75pt solid #000; }
+td { border: 0.75pt solid #000; padding: 3pt 5pt; vertical-align: top; }
+td p, td li { text-align: left; }
 tr { break-inside: avoid; }
-.note { background: #f2f6fa; border-left: 3pt solid #0b3d6b; padding: 5pt 8pt; margin: 6pt 0; }
-.refs p { margin-bottom: 4pt; padding-left: 18pt; text-indent: -18pt; word-break: break-word; }
+code { font-family: "Courier New", monospace; font-size: 10.5pt; }
+.refs p { margin-bottom: 4pt; padding-left: 18pt; text-indent: -18pt; word-break: break-word; text-align: left; }
 """
 
 
@@ -56,8 +57,8 @@ some fresh food is not sold. The venue throws it away and loses money. At the sa
 in the city want cheaper food, but they do not know which venue has unsold food today.</p>
 <p><b>Why it is important.</b> In 2022 the world wasted 1.05 billion tonnes of food: 631 million
 tonnes in households, 290 million tonnes in food service and 131 million tonnes in retail. It is
-19&nbsp;% of the food available to consumers, about 79&nbsp;kg per person per year. Food loss and
-waste give up to 10&nbsp;% of global greenhouse gas emissions [1]. In Kazakhstan 157.7 thousand
+19% of the food available to consumers, about 79&nbsp;kg per person per year. Food loss and
+waste give up to 10% of global greenhouse gas emissions [1]. In Kazakhstan 157.7 thousand
 tonnes of food waste were collected as municipal waste in 2025 [7]. A local article says that a cafe
 in Astana throws away up to 5&nbsp;kg of food a day on average, and this food could give the business
 up to 300,000 tenge a month [6].</p>
@@ -140,7 +141,7 @@ MVP = """
 <li>customer finds the box by distance, orders and pays;</li>
 <li>venue gets the order and gives it by code;</li>
 <li>orders made in the old system during migration are visible in the new one and are not lost;</li>
-<li>the four success criteria SC-1 … SC-4 below are checked with tests.</li>
+<li>the four success criteria SC-1 - SC-4 below are checked with tests.</li>
 </ul>
 """
 
@@ -217,7 +218,7 @@ project come from the repository and from our own tests. Key prompts are kept in
 
 REFS = """
 <div class="refs">
-<p>[1] UN News (2024). "With 783 million people going hungry, a fifth of all food goes to waste" —
+<p>[1] UN News (2024). "With 783 million people going hungry, a fifth of all food goes to waste" -
 summary of the UNEP Food Waste Index Report 2024 (UNEP and WRAP, 27 March 2024).
 https://news.un.org/en/story/2024/03/1148036 ; report page:
 https://www.unep.org/resources/publication/unep-food-waste-index-report-2024</p>
@@ -230,7 +231,7 @@ reducing food waste – the example of the TooGoodToGo application. <i>Journal o
 <p>[4] Makov, T., Shepon, A., Krones, J., Gupta, C., Chertow, M. (2020). Social and environmental
 analysis of food waste abatement via the peer-to-peer sharing economy. <i>Nature
 Communications</i>, 11, 1156. https://doi.org/10.1038/s41467-020-14899-5</p>
-<p>[5] Too Good To Go — product description, list of markets (as of March 2026) and company
+<p>[5] Too Good To Go - product description, list of markets (as of March 2026) and company
 figures. https://en.wikipedia.org/wiki/Too_Good_To_Go (secondary source; company site:
 https://www.toogoodtogo.com)</p>
 <p>[6] Rakhimova, A. (2026). "В Астане продают ресторанную еду со скидкой до 70% – как это
@@ -249,12 +250,12 @@ O'Reilly Media. Chapters 2, 4–5, 18.</p>
 CRITERIA = """
 <p>We compare every source with the same six criteria:</p>
 <ul>
-<li><b>C1 Model</b> — who gives the food, who takes it, is there payment before pick-up.</li>
-<li><b>C2 Effect on waste</b> — is the reduction of waste measured, and how.</li>
-<li><b>C3 Value for the venue</b> — new customers, income, satisfaction.</li>
-<li><b>C4 Customer needs</b> — why people use it and what they expect.</li>
-<li><b>C5 Local fit</b> — does it work in Kazakhstan.</li>
-<li><b>C6 Technical evidence</b> — published data about speed and reliability.</li>
+<li><b>C1 Model</b> - who gives the food, who takes it, is there payment before pick-up.</li>
+<li><b>C2 Effect on waste</b> - is the reduction of waste measured, and how.</li>
+<li><b>C3 Value for the venue</b> - new customers, income, satisfaction.</li>
+<li><b>C4 Customer needs</b> - why people use it and what they expect.</li>
+<li><b>C5 Local fit</b> - does it work in Kazakhstan.</li>
+<li><b>C6 Technical evidence</b> - published data about speed and reliability.</li>
 </ul>
 """
 
@@ -267,34 +268,34 @@ MATRIX = table(
             "C2: unknown in [2] (kilograms not measured).<br>"
             "C3: 36 businesses in Turin; high satisfaction; the app brings new customers; effect on revenue is not high [2].<br>"
             "C5: 22 markets in March 2026, Kazakhstan is not in the list [5].<br>C6: unknown.",
-            "<b>+</b> Model is proved at big scale: the company reports 135 million meals in 2024 [5].<br>"
-            "<b>−</b> Study [2]: one city, 36 answers, data from a survey, not from sales. Company figures are not independent.",
+            "Strengths: Model is proved at big scale: the company reports 135 million meals in 2024 [5].<br>"
+            "Limitations: Study [2]: one city, 36 answers, data from a survey, not from sales. Company figures are not independent.",
             "Same model as FoodSave. Shows what venues expect: new customers more than big income. Not available for venues in Kazakhstan.",
         ],
         [
             "<b>S2. Consumer study of Too Good To Go</b>: Balińska, Werenowska &amp; Jaska, 2024 [3]",
             "C4: online survey, Generation Z in Poland, 174 users. People use the app to save money and not to waste food. Most important functions: free use and safe payment.<br>"
             "C2, C3, C6: unknown (not studied).",
-            "<b>+</b> Direct data from users about motives and needed functions.<br>"
-            "<b>−</b> Only young users, one country, self-reported answers; we could read only the abstract for numbers.",
+            "Strengths: Direct data from users about motives and needed functions.<br>"
+            "Limitations: Only young users, one country, self-reported answers; we could read only the abstract for numbers.",
             "Supports two decisions: the app is free for the customer, and payment safety is a main requirement (SC-2).",
         ],
         [
             "<b>S3. OLIO</b> (free food sharing between people): Makov et al., 2020 [4]",
             "C1: people give food for free to neighbours; no payment.<br>"
-            "C2: measured with platform data: more than 170,000 listings in 19 months, 60&nbsp;% collected, about 91 tonnes of food, 87–156 t CO₂-eq saved in London.<br>"
+            "C2: measured with platform data: more than 170,000 listings in 19 months, 60% collected, about 91 tonnes of food, 87–156 t CO₂-eq saved in London.<br>"
             "C3: not applicable (no venues as sellers).<br>C6: unknown.",
-            "<b>+</b> Real platform data, not a survey; clear method to count the effect.<br>"
-            "<b>−</b> Authors assume that a collected listing is fully eaten; 40&nbsp;% of listings are not collected; no income for the giver.",
+            "Strengths: Real platform data, not a survey; clear method to count the effect.<br>"
+            "Limitations: Authors assume that a collected listing is fully eaten; 40% of listings are not collected; no income for the giver.",
             "Gives the method for our metrics: count listed vs. collected items from platform data. Shows a limit that payment before pick-up can reduce.",
         ],
         [
             "<b>S4. Current FoodSave process in Astana</b> (Telegram channel, payment in the venue) [6]",
             "C1: venue posts boxes in Telegram; customer reserves in Telegram; pick-up after 17:00; payment in the venue.<br>"
-            "C3: about 18 venues; discounts up to 70&nbsp;%.<br>C5: works in Astana now.<br>"
+            "C3: about 18 venues; discounts up to 70%.<br>C5: works in Astana now.<br>"
             "C2, C6 and share of orders not picked up: unknown (not recorded).",
-            "<b>+</b> Real local venues and customers; no cost to start.<br>"
-            "<b>−</b> No payment before pick-up; stock is counted by hand; no search by distance; no statistics. Evidence is one press article.",
+            "Strengths: Real local venues and customers; no cost to start.<br>"
+            "Limitations: No payment before pick-up; stock is counted by hand; no search by distance; no statistics. Evidence is one press article.",
             "This is the <b>baseline</b>. The new platform must be better than this process with the same venues.",
         ],
     ],
@@ -315,7 +316,7 @@ engineering part: safe orders, migration without lost orders, and measured resul
 """
 
 BASELINE = """
-<p><b>Baseline: the current FoodSave process (S4)</b> — Telegram reservation and the old back end,
+<p><b>Baseline: the current FoodSave process (S4)</b> - Telegram reservation and the old back end,
 payment in the venue.</p>
 <p><b>Why the comparison is fair.</b> The same city, the same venues, the same product (a box with
 unsold food) and the same pick-up time. Only the way of ordering changes. Too Good To Go is not a
@@ -361,7 +362,7 @@ def page(title_line, sub, body):
 
 
 def charter(name):
-    sub = f"Practical task 1 · Graduation project · Student: {name} · Supervisor: Nursultan Khaimuldin"
+    sub = f"Practical task 1<br>Graduation project<br>Student: {name}<br>Supervisor: Nursultan Khaimuldin"
     body = f"""
 <h2>1. Project title</h2><p>{TITLE}</p>
 <h2>2. Problem statement</h2>{PROBLEM}
@@ -374,15 +375,15 @@ def charter(name):
 <h2>9. Current project status</h2>{STATUS}
 <h2>10. Individual responsibilities</h2>{responsibilities(name)}
 <h2>11. Initial task board</h2><p>Board: {BOARD}</p>{board(name)}
-<h2>12. Repository link</h2><p>Course repository (public): {REPO} — reports and a copy of the code (8 December 2026, without server files).<br>Main code repository, full history (private; the instructor gets access by invitation): {CODE_REPO}</p>
+<h2>12. Repository link</h2><p>Course repository (public): {REPO} - reports and a copy of the code (8 December 2026, without server files).<br>Main code repository, full history (private; the instructor gets access by invitation): {CODE_REPO}</p>
 <h2>AI Use Statement</h2>{AI_USE}
 <h2>References</h2>{REFS}
 """
-    return page("Project Charter — FoodSave", sub, body)
+    return page("Project Charter - FoodSave", sub, body)
 
 
 def pa1(name):
-    sub = f"PA1. Problem Definition and Related Work · Student: {name} · Supervisor: Nursultan Khaimuldin · Individual work"
+    sub = f"PA1. Problem Definition and Related Work<br>Student: {name}<br>Supervisor: Nursultan Khaimuldin<br>Individual work"
     body = f"""
 <p><b>Project:</b> {TITLE}</p>
 <h2>A. Problem definition and objectives</h2>
@@ -415,7 +416,7 @@ are maintainability, compatibility, performance, security, cost and team skills.
 <p>Targets are goals, not results. The only number measured before the course is the search time
 in the prior load test (176 ms, 3 November 2026).</p>
 <h2>D. Submission evidence</h2>
-<p><b>Course repository (public):</b> {REPO} — reports and a copy of the code (8 December 2026, without server files).<br>
+<p><b>Course repository (public):</b> {REPO} - reports and a copy of the code (8 December 2026, without server files).<br>
 <b>Main code repository, full history (private; access for the instructor by invitation):</b> {CODE_REPO}<br>
 <b>Task board:</b> {BOARD}<br>
 <b>Prior-work snapshot:</b> {SNAPSHOT}. Only work after this snapshot is course work.<br>
@@ -425,7 +426,7 @@ in the prior load test (176 ms, 3 November 2026).</p>
 <h2>AI Use Statement</h2>{AI_USE}
 <h2>References</h2>{REFS}
 """
-    return page("FoodSave — Problem Definition and Related Work", sub, body)
+    return page("FoodSave - Problem Definition and Related Work", sub, body)
 
 
 def main():
