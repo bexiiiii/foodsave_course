@@ -23,14 +23,14 @@ CSS = """
 @page { size: A4; margin: 20mm 20mm; }
 * { box-sizing: border-box; }
 body { font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.35; color: #000; margin: 0; }
-h1 { font-size: 16pt; line-height: 1.25; margin: 0 0 4pt; text-align: center; }
+h1 { font-size: 16pt; line-height: 1.3; margin: 0 0 4pt; text-align: center; }
 h2 { font-size: 14pt; margin: 14pt 0 5pt; break-after: avoid; }
 h3 { font-size: 12pt; margin: 10pt 0 3pt; break-after: avoid; }
 p { margin: 0 0 6pt; text-align: justify; }
 ul { margin: 0 0 6pt; padding-left: 18pt; }
 li { margin-bottom: 2pt; }
 .meta { text-align: center; margin-bottom: 10pt; }
-table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt; font-size: 11pt; line-height: 1.25; }
+table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt; font-size: 11pt; line-height: 1.3; }
 th { text-align: left; font-weight: bold; padding: 3pt 5pt; vertical-align: top; border: 0.75pt solid #000; }
 td { border: 0.75pt solid #000; padding: 3pt 5pt; vertical-align: top; }
 td p, td li { text-align: left; }
