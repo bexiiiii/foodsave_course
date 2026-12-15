@@ -1,0 +1,127 @@
+{
+  "uid": "foodsave-logs",
+  "title": "FoodSave — Logs (Loki)",
+  "tags": ["foodsave", "logs"],
+  "timezone": "Asia/Almaty",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-1h", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "service",
+        "label": "Service",
+        "type": "query",
+        "datasource": { "type": "loki", "uid": "loki" },
+        "query": "label_values({container=~\"foodsave-.*\"}, compose_service)",
+        "includeAll": true,
+        "multi": true,
+        "refresh": 2
+      },
+      {
+        "name": "level",
+        "label": "Level",
+        "type": "custom",
+        "query": "ALL : .*,ERROR : ERROR,WARN : WARN,INFO : INFO,DEBUG : DEBUG",
+        "current": { "text": "ALL", "value": ".*" },
+        "includeAll": false
+      },
+      {
+        "name": "search",
+        "label": "Search",
+        "type": "textbox",
+        "current": { "text": "", "value": "" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Error rate per service (1m)",
+      "type": "timeseries",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum by (compose_service) (rate({container=~\"foodsave-.*\", level=\"ERROR\"}[1m]))",
+          "legendFormat": "{{compose_service}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Warnings vs Errors (all services)",
+      "type": "timeseries",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum by (level) (rate({container=~\"foodsave-.*\", level=~\"ERROR|WARN\"}[1m]))",
+          "legendFormat": "{{level}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Live tail — filtered (service / level / text)",
+      "type": "logs",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 14, "w": 24, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "expr": "{compose_service=~\"$service\", level=~\"$level\"} |~ \"$search\""
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "dedupStrategy": "none"
+      }
+    },
+    {
+      "id": 4,
+      "title": "Errors only (last 1h)",
+      "type": "logs",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 12, "w": 24, "x": 0, "y": 22 },
+      "targets": [
+        {
+          "expr": "{compose_service=~\"$service\", level=\"ERROR\"} |~ \"$search\""
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending"
+      }
+    },
+    {
+      "id": 5,
+      "title": "Top error messages (1h)",
+      "type": "table",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 34 },
+      "targets": [
+        {
+          "expr": "topk(20, sum by (logger, message) (count_over_time({container=~\"foodsave-.*\", level=\"ERROR\"} | json [1h])))",
+          "instant": true,
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Trace correlation — click traceId in logs above to jump to Jaeger",
+      "type": "text",
+      "gridPos": { "h": 3, "w": 24, "x": 0, "y": 44 },
+      "options": {
+        "mode": "markdown",
+        "content": "**Tip:** in Live tail and Errors panels, click the `traceId` field — Loki datasource has a derived field that links to Jaeger automatically. Use `|= \"traceId=...\"` to grep a specific request across all services."
+      }
+    }
+  ]
+}

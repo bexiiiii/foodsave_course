@@ -1,0 +1,69 @@
+server:
+  port: 8092
+  shutdown: graceful
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  application:
+    name: loyalty-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/foodsave_loyalty
+    username: foodsave
+    password: foodsave_dev
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: loyalty
+        jdbc:
+          time_zone: UTC
+        format_sql: false
+    open-in-view: false
+  liquibase:
+    change-log: classpath:/db/changelog/db.changelog-master.yaml
+    default-schema: loyalty
+    liquibase-schema: loyalty
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: foodsave
+    password: foodsave_dev
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: foodsave_dev
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/foodsave
+          jwk-set-uri: http://localhost:8180/realms/foodsave/protocol/openid-connect/certs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+foodsave:
+  grpc:
+    server:
+      enabled: true
+      port: 9092
+    client:
+      # Имена и аватары для рейтинга «Мои достижения».
+      user: ${USER_GRPC:localhost:9082}
+
+logging:
+  level:
+    kz.foodsave: DEBUG

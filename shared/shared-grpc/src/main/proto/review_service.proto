@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package foodsave.v1.review;
+
+option java_multiple_files = true;
+option java_package = "kz.foodsave.proto.review";
+
+service ReviewService {
+  rpc GetPartnerRating(PartnerRatingRequest) returns (PartnerRatingResponse);
+  rpc HasReview(HasReviewRequest) returns (HasReviewResponse);
+}
+
+message PartnerRatingRequest { string partner_id = 1; }
+message PartnerRatingResponse { double avg_rating = 1; int64 count = 2; }
+
+message HasReviewRequest { string order_id = 1; }
+message HasReviewResponse { bool has_review = 1; }

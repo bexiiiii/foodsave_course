@@ -1,0 +1,54 @@
+syntax = "proto3";
+
+package foodsave.v1.advertising;
+
+option java_multiple_files = true;
+option java_package = "kz.foodsave.proto.advertising";
+
+service AdvertisingService {
+  rpc GetActiveBanners(GetBannersRequest) returns (BannersResponse);
+  rpc TrackImpression(TrackImpressionRequest) returns (TrackResult);
+  rpc GetGeoTargetedAds(GeoTargetRequest) returns (AdsResponse);
+}
+
+message GetBannersRequest {
+  string placement = 1;
+  string locale = 2;
+  string city_id = 3;
+  string user_id = 4;
+}
+
+message Banner {
+  string id = 1;
+  string campaign_id = 2;
+  string image_url = 3;
+  string deep_link = 4;
+  int32 weight = 5;
+}
+
+message BannersResponse { repeated Banner banners = 1; }
+
+message TrackImpressionRequest {
+  string campaign_id = 1;
+  string user_id = 2;
+  string placement = 3;
+}
+
+message TrackResult { bool success = 1; }
+
+message GeoTargetRequest {
+  double latitude = 1;
+  double longitude = 2;
+  string user_id = 3;
+  string city_id = 4;
+}
+
+message Ad {
+  string id = 1;
+  string campaign_id = 2;
+  string title = 3;
+  string body = 4;
+  string deep_link = 5;
+}
+
+message AdsResponse { repeated Ad ads = 1; }

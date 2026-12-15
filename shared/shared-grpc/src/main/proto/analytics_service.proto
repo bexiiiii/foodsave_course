@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package foodsave.v1.analytics;
+
+option java_multiple_files = true;
+option java_package = "kz.foodsave.proto.analytics";
+
+service AnalyticsService {
+  rpc GetPartnerStats(PartnerStatsRequest) returns (PartnerStatsResponse);
+  rpc GetPlatformStats(PlatformStatsRequest) returns (PlatformStatsResponse);
+  rpc GetPartnerActivity(PartnerActivityRequest) returns (PartnerActivityResponse);
+}
+
+message PartnerStatsRequest { string partner_id = 1; string period = 2; }
+message PartnerStatsResponse {
+  int64 total_orders = 1;
+  int64 gmv_cents = 2;
+  int64 saved_food_grams = 3;
+  double avg_order_value = 4;
+}
+
+message PartnerActivityRequest { string partner_id = 1; int32 days = 2; }
+message PartnerActivityResponse {
+  string tier = 1;
+  int64 orders = 2;
+  int64 previous_orders = 3;
+  double growth_pct = 4;
+}
+
+message PlatformStatsRequest { string period = 1; }
+message PlatformStatsResponse {
+  int64 dau = 1;
+  int64 mau = 2;
+  int64 gmv_cents = 3;
+  int64 active_partners = 4;
+  int64 saved_food_kg = 5;
+}

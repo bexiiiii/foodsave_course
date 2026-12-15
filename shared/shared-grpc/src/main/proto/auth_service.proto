@@ -1,0 +1,287 @@
+syntax = "proto3";
+
+package foodsave.v1.auth;
+
+option java_multiple_files = true;
+option java_package = "kz.foodsave.proto.auth";
+option java_outer_classname = "AuthServiceProto";
+
+service AuthService {
+  rpc ValidateToken(ValidateTokenRequest) returns (TokenValidationResponse);
+  rpc GetUserRoles(GetUserRolesRequest) returns (RolesResponse);
+
+  // Заявка «Подключить заведение»: владелец сам выбирает пароль, аккаунт
+  // создаётся выключенным и включается, когда администратор примет заявку.
+  // Пароль уходит только в Keycloak — partner-service его не хранит.
+  rpc CreatePendingPartnerOwner(CreatePendingPartnerOwnerRequest) returns (CreatePendingPartnerOwnerResponse);
+  rpc ActivatePartnerOwner(ActivatePartnerOwnerRequest) returns (PartnerOwnerResult);
+  rpc DiscardPendingPartnerOwner(DiscardPendingPartnerOwnerRequest) returns (PartnerOwnerResult);
+
+  // Приглашения сотрудников заведения (partner-service → auth-service).
+  // Роль сотрудника: PARTNER_STAFF или PARTNER_MANAGER (менеджер получает обе роли).
+  rpc FindAccountByEmail(FindAccountByEmailRequest) returns (FindAccountByEmailResponse);
+  // Новый аккаунт по ссылке из письма: сразу включён, email подтверждён.
+  rpc CreatePartnerStaff(CreatePartnerStaffRequest) returns (CreatePartnerStaffResponse);
+  // Привязать существующий аккаунт к заведению или сменить роль сотрудника.
+  // Выставляет ровно нужные роли сотрудника; чужой аккаунт и владельца не трогает.
+  rpc GrantPartnerStaff(GrantPartnerStaffRequest) returns (StaffAccessResult);
+  // Отвязать сотрудника: снять partner_id и роли сотрудника, завершить сессии.
+  rpc RevokePartnerStaff(RevokePartnerStaffRequest) returns (StaffAccessResult);
+  rpc SendStaffInvitation(SendStaffInvitationRequest) returns (SendStaffInvitationResponse);
+
+  // Админка: люди заведения — владельцы и сотрудники (partner-service → auth-service).
+  // Кто чей, решает partner-service; здесь только работа с аккаунтами Keycloak.
+  // Служебные аккаунты поддержки (support-<partnerId>) не отдаются и не меняются.
+  rpc ListPartnerPeople(ListPartnerPeopleRequest) returns (ListPartnerPeopleResponse);
+  // Аккаунт сразу включён, без письма. Пароль уходит только в Keycloak и не логируется.
+  rpc AdminCreatePartnerPerson(AdminCreatePartnerPersonRequest) returns (PartnerPersonResult);
+  // Имя, email, телефон. Пустое поле — не менять.
+  rpc AdminUpdatePartnerPerson(AdminUpdatePartnerPersonRequest) returns (PartnerPersonResult);
+  // Постоянный пароль (не temporary) и выход из всех сессий.
+  rpc AdminSetPassword(AdminSetPasswordRequest) returns (PartnerPersonResult);
+  // enabled = false ещё и завершает все сессии.
+  rpc AdminSetEnabled(AdminSetEnabledRequest) returns (PartnerPersonResult);
+  // Убрать из заведения: снять partner_id и роли заведения (PARTNER, PARTNER_OWNER,
+  // PARTNER_MANAGER, PARTNER_STAFF), завершить сессии. Сам аккаунт остаётся.
+  rpc AdminRemovePartnerPerson(AdminRemovePartnerPersonRequest) returns (PartnerPersonResult);
+  // Сменить роль человека в заведении: OWNER | MANAGER | STAFF. Роли заведения
+  // выставляются ровно под новую (лишние снимаются), сессии завершаются.
+  rpc AdminSetPartnerPersonRole(AdminSetPartnerPersonRoleRequest) returns (PartnerPersonResult);
+
+  // Администраторы FoodSave (admin-platform → auth-service). Аккаунт сразу включён,
+  // email подтверждён, realm-роль ADMIN. Пароль задаёт Super Admin; он уходит только
+  // в Keycloak и не логируется.
+  rpc AdminCreateAdminAccount(AdminCreateAdminAccountRequest) returns (PartnerPersonResult);
+  // Включить/выключить вход администратора; выключение завершает все его сессии.
+  rpc AdminSetAdminEnabled(AdminSetEnabledRequest) returns (PartnerPersonResult);
+
+  // Админка: данные входа покупателя (user-service → auth-service). Пустое поле — не менять.
+  // Логин покупателя — телефон (+7XXXXXXXXXX) или email (вход через Google/Apple): новый
+  // телефон/email меняет и логин, если логином был старый. Админов и служебные аккаунты не трогает.
+  rpc AdminUpdateCustomerAccount(AdminUpdateCustomerAccountRequest) returns (PartnerPersonResult);
+}
+
+message ValidateTokenRequest {
+  string token = 1;
+}
+
+message TokenValidationResponse {
+  bool valid = 1;
+  string user_id = 2;
+  string foodsave_id = 3;
+  repeated string roles = 4;
+  int64 expires_at_unix = 5;
+}
+
+message GetUserRolesRequest {
+  string user_id = 1;
+}
+
+message RolesResponse {
+  repeated string roles = 1;
+}
+
+message CreatePendingPartnerOwnerRequest {
+  string email = 1;
+  string password = 2;
+  string first_name = 3;
+  string last_name = 4;
+  string phone = 5;
+  string locale = 6;
+  string application_id = 7;
+}
+
+message CreatePendingPartnerOwnerResponse {
+  enum Status {
+    OK = 0;
+    EMAIL_EXISTS = 1;
+    PASSWORD_REJECTED = 2;
+    FAILED = 3;
+  }
+  Status status = 1;
+  string keycloak_user_id = 2;
+  string message = 3;
+}
+
+message ActivatePartnerOwnerRequest {
+  string keycloak_user_id = 1;
+  string partner_id = 2;
+  // Для письма владельцу «Заведение подключено».
+  string partner_name = 3;
+}
+
+message DiscardPendingPartnerOwnerRequest {
+  string keycloak_user_id = 1;
+  // Причина отказа — уходит заявителю письмом.
+  string reason = 2;
+  string partner_name = 3;
+}
+
+message PartnerOwnerResult {
+  bool ok = 1;
+  string message = 2;
+  string email = 3;
+}
+
+message FindAccountByEmailRequest {
+  string email = 1;
+}
+
+message FindAccountByEmailResponse {
+  bool exists = 1;
+  string user_id = 2;
+}
+
+message CreatePartnerStaffRequest {
+  string email = 1;
+  string password = 2;
+  string first_name = 3;
+  string last_name = 4;
+  string partner_id = 5;
+  // PARTNER_STAFF | PARTNER_MANAGER
+  string role = 6;
+}
+
+message CreatePartnerStaffResponse {
+  bool ok = 1;
+  // Текст для человека, по-русски.
+  string message = 2;
+  string user_id = 3;
+  // При ok = false: EMAIL_EXISTS | PASSWORD_REJECTED | FAILED
+  string code = 4;
+}
+
+message GrantPartnerStaffRequest {
+  string keycloak_user_id = 1;
+  string partner_id = 2;
+  // PARTNER_STAFF | PARTNER_MANAGER
+  string role = 3;
+}
+
+message RevokePartnerStaffRequest {
+  string keycloak_user_id = 1;
+  string partner_id = 2;
+}
+
+message StaffAccessResult {
+  bool ok = 1;
+  string message = 2;
+  // При ok = false: STAFF_OTHER_PARTNER | STAFF_IS_OWNER | USER_NOT_FOUND | FAILED
+  string code = 3;
+}
+
+message SendStaffInvitationRequest {
+  string email = 1;
+  string partner_name = 2;
+  // «Сотрудник» / «Менеджер» — подпись роли в письме.
+  string role_title = 3;
+  string link = 4;
+}
+
+message SendStaffInvitationResponse {
+  bool ok = 1;
+  string message = 2;
+}
+
+// ────────────────────────── люди заведения (админка) ──────────────────────────
+
+message ListPartnerPeopleRequest {
+  string partner_id = 1;
+  // Аккаунты, которые нужно отдать, даже если partner_id у них уже снят:
+  // владелец из partners.keycloak_user_id и все строки partner_staff.
+  repeated string user_ids = 2;
+}
+
+message PartnerPerson {
+  string user_id = 1;
+  // Keycloak username — логин.
+  string username = 2;
+  string first_name = 3;
+  string last_name = 4;
+  string email = 5;
+  // Атрибут phone, +7XXXXXXXXXX.
+  string phone = 6;
+  bool enabled = 7;
+  // partner_id из атрибутов аккаунта; пусто — не привязан ни к какому заведению.
+  string partner_id = 8;
+  // Роли FoodSave аккаунта (effective realm roles): PARTNER, PARTNER_OWNER, PARTNER_MANAGER, …
+  repeated string roles = 9;
+  int64 created_at_millis = 10;
+  // Последняя активность по живым сессиям Keycloak; 0 — неизвестно.
+  int64 last_login_at_millis = 11;
+}
+
+message ListPartnerPeopleResponse {
+  repeated PartnerPerson people = 1;
+}
+
+message AdminCreatePartnerPersonRequest {
+  string partner_id = 1;
+  string first_name = 2;
+  string last_name = 3;
+  // Хотя бы одно из email / phone.
+  string email = 4;
+  string phone = 5;
+  string password = 6;
+  // OWNER | MANAGER | STAFF
+  string role = 7;
+}
+
+message AdminUpdatePartnerPersonRequest {
+  string user_id = 1;
+  string first_name = 2;
+  string last_name = 3;
+  string email = 4;
+  string phone = 5;
+}
+
+message AdminSetPasswordRequest {
+  string user_id = 1;
+  string password = 2;
+}
+
+message AdminSetEnabledRequest {
+  string user_id = 1;
+  bool enabled = 2;
+}
+
+message AdminRemovePartnerPersonRequest {
+  string user_id = 1;
+  string partner_id = 2;
+}
+
+message AdminSetPartnerPersonRoleRequest {
+  string user_id = 1;
+  string partner_id = 2;
+  // OWNER | MANAGER | STAFF (или с префиксом PARTNER_)
+  string role = 3;
+}
+
+message AdminCreateAdminAccountRequest {
+  string first_name = 1;
+  string last_name = 2;
+  string email = 3;
+  string phone = 4;
+  string password = 5;
+}
+
+message PartnerPersonResult {
+  bool ok = 1;
+  // При ok = false: ACCOUNT_EXISTS | PASSWORD_REJECTED | CONTACT_REQUIRED | BAD_PHONE | BAD_ROLE |
+  // USER_NOT_FOUND | PROTECTED_ACCOUNT | OTHER_PARTNER | FAILED
+  string code = 2;
+  // Текст для человека, по-русски.
+  string message = 3;
+  // Аккаунт после изменения (create / update).
+  PartnerPerson person = 4;
+}
+
+message AdminUpdateCustomerAccountRequest {
+  string user_id = 1;
+  string first_name = 2;
+  string last_name = 3;
+  string email = 4;
+  string phone = 5;
+  // Телефон из профиля user-service: логином мог остаться старый номер без атрибута phone.
+  string previous_phone = 6;
+}

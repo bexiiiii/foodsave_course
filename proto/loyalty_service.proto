@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package foodsave.v1.loyalty;
+
+option java_multiple_files = true;
+option java_package = "kz.foodsave.proto.loyalty";
+
+service LoyaltyService {
+  rpc GetScore(GetScoreRequest) returns (ScoreResponse);
+  rpc ApplyPromo(ApplyPromoRequest) returns (ApplyPromoResponse);
+}
+
+message GetScoreRequest { string user_id = 1; }
+message ScoreResponse { int64 points = 1; string level = 2; }
+
+message ApplyPromoRequest { string code = 1; string user_id = 2; int64 order_amount_cents = 3; }
+message ApplyPromoResponse {
+  bool valid = 1;
+  int64 discount_cents = 2;
+  string error = 3;
+}

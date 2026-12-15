@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package foodsave.v1.cart;
+
+option java_multiple_files = true;
+option java_package = "kz.foodsave.proto.cart";
+option java_outer_classname = "CartServiceProto";
+
+// Cart-service хранит корзину в Redis. Внешний gRPC интерфейс — для
+// сервисов, которым нужно прочитать или очистить корзину (analytics, cleanup).
+service CartService {
+  rpc GetCart(GetCartRequest) returns (CartResponse);
+  rpc ClearCart(ClearCartRequest) returns (ClearCartResponse);
+}
+
+message GetCartRequest { string user_id = 1; }
+message ClearCartRequest { string user_id = 1; }
+message ClearCartResponse { bool cleared = 1; }
+
+message CartItem {
+  string box_id = 1;
+  string partner_id = 2;
+  int32 quantity = 3;
+  int64 price_cents = 4;           // снапшот цены при добавлении
+  string title_snapshot = 5;
+  bool unavailable = 6;            // выставляется при revalidation
+  string unavailable_reason = 7;   // sold_out / partner_inactive / quantity_changed / pickup_window_expired
+  bool price_changed = 8;          // флаг изменения цены против снапшота
+  int64 current_price_cents = 9;   // актуальная цена бокса (при price_changed)
+}
+
+message CartResponse {
+  string user_id = 1;
+  repeated CartItem items = 2;
+  int64 total_cents = 3;           // sum(quantity × current_or_snapshot_price)
+  int64 ttl_seconds = 4;           // оставшийся TTL в Redis
+  bool has_unavailable = 5;        // shortcut для UI — есть ли хоть одна unavailable позиция
+}

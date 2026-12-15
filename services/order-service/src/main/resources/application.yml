@@ -1,0 +1,101 @@
+server:
+  port: 8087
+  shutdown: graceful
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  application:
+    name: order-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/foodsave_orders
+    username: foodsave
+    password: foodsave_dev
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: orders
+        jdbc:
+          time_zone: UTC
+        format_sql: false
+    open-in-view: false
+  liquibase:
+    change-log: classpath:/db/changelog/db.changelog-master.yaml
+    default-schema: orders
+    liquibase-schema: orders
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: foodsave
+    password: foodsave_dev
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: foodsave_dev
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/foodsave
+          jwk-set-uri: http://localhost:8180/realms/foodsave/protocol/openid-connect/certs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+foodsave:
+  grpc:
+    server:
+      enabled: true
+      port: 9087
+    client:
+      box:        ${BOX_GRPC:localhost:9086}
+      partner:    ${PARTNER_GRPC:localhost:9083}
+      commission: ${COMMISSION_GRPC:localhost:9088}
+      payment:    ${PAYMENT_GRPC:localhost:9088}
+      user:       ${USER_GRPC:localhost:9082}
+      # Корзина зовёт заказы по gRPC, как из отдельного cart-service: это тот же процесс.
+      order:      ${ORDER_GRPC:localhost:9087}
+  # Корзина (бывший cart-service).
+  cart:
+    ttl-hours: 24
+    max-items-per-user: 20
+    max-quantity-per-item: 20
+    rate-limit:
+      add-per-5min: 60
+      checkout-per-min: 3
+      read-per-min: 60
+    revalidation-cache-ttl: 30s
+  order:
+    # До подключения и проверки эквайринга клиентские заказы принимаем
+    # только с оплатой наличными при получении.
+    cash-only: ${ORDER_CASH_ONLY:true}
+    code-secret: ${ORDER_CODE_SECRET:dev-secret-change-me}
+    # Сколько заказ ждёт оплаты, прежде чем бронь бокса вернут в продажу.
+    payment-ttl: ${ORDER_PAYMENT_TTL:15m}
+    payment-sweep-interval-ms: ${ORDER_PAYMENT_SWEEP_MS:60000}
+  # Мост к старому бэкенду (Telegram mini-app). Боксы с id 00000000-0000-0000-0002-*
+  # продаются только при включённом мосте: остатком владеет старая БД.
+  legacy:
+    enabled: ${LEGACY_BRIDGE_ENABLED:false}
+    reconcile-interval-ms: ${LEGACY_RECONCILE_MS:5000}
+    db:
+      url: ${LEGACY_DB_URL:}
+      username: ${LEGACY_DB_USERNAME:}
+      password: ${LEGACY_DB_PASSWORD:}
+
+logging:
+  level:
+    kz.foodsave: DEBUG

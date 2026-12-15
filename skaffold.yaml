@@ -1,0 +1,115 @@
+apiVersion: skaffold/v4beta11
+kind: Config
+metadata:
+  name: foodsave-backend
+
+# Локальная разработка под kind/minikube/k3d:
+#   skaffold dev --profile=dev --port-forward
+#
+# Деплой в dev cluster (без watching):
+#   skaffold run --profile=dev --namespace=foodsave-dev
+
+build:
+  local:
+    push: false
+    useBuildkit: true
+    concurrency: 4
+  artifacts:
+    - image: foodsave/api-gateway
+      docker: { dockerfile: Dockerfile, buildArgs: { SERVICE: api-gateway } }
+    - image: foodsave/auth-service
+      docker: { dockerfile: Dockerfile, buildArgs: { SERVICE: auth-service } }
+    - image: foodsave/user-service
+      docker: { dockerfile: Dockerfile, buildArgs: { SERVICE: user-service } }
+    - image: foodsave/partner-service
+      docker: { dockerfile: Dockerfile, buildArgs: { SERVICE: partner-service } }
+    - image: foodsave/file-service
+      docker: { dockerfile: Dockerfile, buildArgs: { SERVICE: file-service } }
+    - image: foodsave/menu-service
+      docker: { dockerfile: Dockerfile, buildArgs: { SERVICE: menu-service } }
+    - image: foodsave/pos-integration-service
+      docker: { dockerfile: Dockerfile, buildArgs: { SERVICE: pos-integration-service } }
+    - image: foodsave/box-service
+      docker: { dockerfile: Dockerfile, buildArgs: { SERVICE: box-service } }
+    - image: foodsave/geo-service
+      docker: { dockerfile: Dockerfile, buildArgs: { SERVICE: geo-service } }
+    - image: foodsave/order-service
+      docker: { dockerfile: Dockerfile, buildArgs: { SERVICE: order-service } }
+    - image: foodsave/payment-service
+      docker: { dockerfile: Dockerfile, buildArgs: { SERVICE: payment-service } }
+    - image: foodsave/notification-service
+      docker: { dockerfile: Dockerfile, buildArgs: { SERVICE: notification-service } }
+    - image: foodsave/commission-service
+      docker: { dockerfile: Dockerfile, buildArgs: { SERVICE: commission-service } }
+    - image: foodsave/review-service
+      docker: { dockerfile: Dockerfile, buildArgs: { SERVICE: review-service } }
+    - image: foodsave/loyalty-service
+      docker: { dockerfile: Dockerfile, buildArgs: { SERVICE: loyalty-service } }
+    - image: foodsave/analytics-service
+      docker: { dockerfile: Dockerfile, buildArgs: { SERVICE: analytics-service } }
+    - image: foodsave/advertising-service
+      docker: { dockerfile: Dockerfile, buildArgs: { SERVICE: advertising-service } }
+    - image: foodsave/cart-service
+      docker: { dockerfile: Dockerfile, buildArgs: { SERVICE: cart-service } }
+
+manifests:
+  helm:
+    releases:
+      - name: foodsave-platform
+        chartPath: infra/helm/umbrella
+        valuesFiles:
+          - infra/helm/umbrella/values.yaml
+          - infra/helm/umbrella/values/dev.yaml
+        # Авто-перепривязка image-tag для всех 17 сервисов
+        setValueTemplates:
+          api-gateway.image.repository:           "{{.IMAGE_REPO_foodsave_api_gateway}}"
+          api-gateway.image.tag:                  "{{.IMAGE_TAG_foodsave_api_gateway}}"
+          auth-service.image.repository:          "{{.IMAGE_REPO_foodsave_auth_service}}"
+          auth-service.image.tag:                 "{{.IMAGE_TAG_foodsave_auth_service}}"
+          user-service.image.repository:          "{{.IMAGE_REPO_foodsave_user_service}}"
+          user-service.image.tag:                 "{{.IMAGE_TAG_foodsave_user_service}}"
+          partner-service.image.repository:       "{{.IMAGE_REPO_foodsave_partner_service}}"
+          partner-service.image.tag:              "{{.IMAGE_TAG_foodsave_partner_service}}"
+          file-service.image.repository:          "{{.IMAGE_REPO_foodsave_file_service}}"
+          file-service.image.tag:                 "{{.IMAGE_TAG_foodsave_file_service}}"
+          menu-service.image.repository:          "{{.IMAGE_REPO_foodsave_menu_service}}"
+          menu-service.image.tag:                 "{{.IMAGE_TAG_foodsave_menu_service}}"
+          pos-integration-service.image.repository: "{{.IMAGE_REPO_foodsave_pos_integration_service}}"
+          pos-integration-service.image.tag:        "{{.IMAGE_TAG_foodsave_pos_integration_service}}"
+          box-service.image.repository:           "{{.IMAGE_REPO_foodsave_box_service}}"
+          box-service.image.tag:                  "{{.IMAGE_TAG_foodsave_box_service}}"
+          geo-service.image.repository:           "{{.IMAGE_REPO_foodsave_geo_service}}"
+          geo-service.image.tag:                  "{{.IMAGE_TAG_foodsave_geo_service}}"
+          order-service.image.repository:         "{{.IMAGE_REPO_foodsave_order_service}}"
+          order-service.image.tag:                "{{.IMAGE_TAG_foodsave_order_service}}"
+          payment-service.image.repository:       "{{.IMAGE_REPO_foodsave_payment_service}}"
+          payment-service.image.tag:              "{{.IMAGE_TAG_foodsave_payment_service}}"
+          notification-service.image.repository:  "{{.IMAGE_REPO_foodsave_notification_service}}"
+          notification-service.image.tag:         "{{.IMAGE_TAG_foodsave_notification_service}}"
+          commission-service.image.repository:    "{{.IMAGE_REPO_foodsave_commission_service}}"
+          commission-service.image.tag:           "{{.IMAGE_TAG_foodsave_commission_service}}"
+          review-service.image.repository:        "{{.IMAGE_REPO_foodsave_review_service}}"
+          review-service.image.tag:               "{{.IMAGE_TAG_foodsave_review_service}}"
+          loyalty-service.image.repository:       "{{.IMAGE_REPO_foodsave_loyalty_service}}"
+          loyalty-service.image.tag:              "{{.IMAGE_TAG_foodsave_loyalty_service}}"
+          analytics-service.image.repository:     "{{.IMAGE_REPO_foodsave_analytics_service}}"
+          analytics-service.image.tag:            "{{.IMAGE_TAG_foodsave_analytics_service}}"
+          advertising-service.image.repository:   "{{.IMAGE_REPO_foodsave_advertising_service}}"
+          advertising-service.image.tag:          "{{.IMAGE_TAG_foodsave_advertising_service}}"
+          cart-service.image.repository:          "{{.IMAGE_REPO_foodsave_cart_service}}"
+          cart-service.image.tag:                 "{{.IMAGE_TAG_foodsave_cart_service}}"
+
+profiles:
+  - name: dev
+    activation:
+      - command: dev
+    deploy:
+      kubeContext: kind-foodsave
+    portForward:
+      - { resourceType: service, resourceName: api-gateway,          port: 8080, localPort: 8080 }
+      - { resourceType: service, resourceName: order-service,        port: 8087, localPort: 8087 }
+      - { resourceType: service, resourceName: pos-integration-service, port: 8085, localPort: 8085 }
+
+  - name: staging
+    deploy:
+      kubeContext: foodsave-staging

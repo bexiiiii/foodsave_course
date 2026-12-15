@@ -1,0 +1,72 @@
+server:
+  port: 8099
+  shutdown: graceful
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  application:
+    name: admin-platform-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/foodsave_admin_platform
+    username: foodsave
+    password: foodsave_dev
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: admin_platform
+        jdbc:
+          time_zone: UTC
+        format_sql: false
+    open-in-view: false
+  liquibase:
+    change-log: classpath:/db/changelog/db.changelog-master.yaml
+    default-schema: admin_platform
+    liquibase-schema: admin_platform
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: foodsave
+    password: foodsave_dev
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/foodsave
+          jwk-set-uri: http://localhost:8180/realms/foodsave/protocol/openid-connect/certs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+foodsave:
+  realtime:
+    enabled: true          # Live Operations STOMP/WebSocket
+  grpc:
+    server:
+      enabled: false
+    client:
+      # Аккаунты администраторов в Keycloak (создание, выключение при удалении).
+      auth: ${AUTH_GRPC:localhost:9081}
+  admin-platform:
+    automation:
+      poll-ms: 60000
+    fraud:
+      # пороги по умолчанию (переопределяются записями в fraud_thresholds)
+      refunds-7d: 3
+      cancellations-7d: 5
+
+logging:
+  level:
+    kz.foodsave: DEBUG

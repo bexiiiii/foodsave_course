@@ -1,0 +1,147 @@
+{
+  "realm": "foodsave",
+  "enabled": true,
+  "displayName": "FoodSave.kz",
+  "displayNameHtml": "<strong>FoodSave.kz</strong>",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "maxFailureWaitSeconds": 900,
+  "minimumQuickLoginWaitSeconds": 60,
+  "waitIncrementSeconds": 60,
+  "quickLoginCheckMilliSeconds": 1000,
+  "maxDeltaTimeSeconds": 43200,
+  "failureFactor": 5,
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 28800,
+  "ssoSessionMaxLifespan": 28800,
+  "offlineSessionIdleTimeout": 2592000,
+  "offlineSessionMaxLifespanEnabled": true,
+  "offlineSessionMaxLifespan": 2592000,
+  "accessCodeLifespan": 60,
+  "accessCodeLifespanUserAction": 300,
+  "accessCodeLifespanLogin": 1800,
+  "actionTokenGeneratedByAdminLifespan": 43200,
+  "actionTokenGeneratedByUserLifespan": 300,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["ru", "kk", "en"],
+  "defaultLocale": "ru",
+  "passwordPolicy": "length(8) and notUsername(undefined)",
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyLookAheadWindow": 1,
+  "otpPolicyPeriod": 30,
+  "roles": {
+    "realm": [
+      { "name": "CUSTOMER",      "description": "Mobile app buyer" },
+      { "name": "PARTNER",       "description": "Partner business owner" },
+      { "name": "PARTNER_OWNER", "description": "Partner owner (alias of PARTNER)" },
+      { "name": "PARTNER_MANAGER", "description": "Partner manager (orders, boxes, menu; no team)" },
+      { "name": "PARTNER_STAFF", "description": "Partner employee (no finance)" },
+      { "name": "ADMIN",         "description": "FoodSave operations" },
+      { "name": "SUPER_ADMIN",   "description": "Full system access" },
+      {
+        "name": "default-roles-foodsave",
+        "description": "Default FoodSave realm roles",
+        "composite": true,
+        "clientRole": false,
+        "composites": { "realm": ["offline_access"] }
+      }
+    ]
+  },
+  "defaultRole": {
+    "name": "default-roles-foodsave",
+    "composite": true,
+    "clientRole": false
+  },
+  "requiredCredentials": ["password"],
+  "scopeMappings": [],
+  "clients": [
+    {
+      "clientId": "foodsave-mobile",
+      "name": "FoodSave Mobile App",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": ["kz.foodsave.mobile://callback", "http://localhost:*"],
+      "webOrigins": ["+"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+"
+      },
+      "protocolMappers": [
+        { "name": "foodsave_id", "protocol": "openid-connect", "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": { "user.attribute": "foodsave_id", "claim.name": "foodsave_id", "jsonType.label": "String", "id.token.claim": "true", "access.token.claim": "true", "userinfo.token.claim": "true" } },
+        { "name": "partner_id",  "protocol": "openid-connect", "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": { "user.attribute": "partner_id", "claim.name": "partner_id", "jsonType.label": "String", "id.token.claim": "true", "access.token.claim": "true", "userinfo.token.claim": "true" } },
+        { "name": "locale",      "protocol": "openid-connect", "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": { "user.attribute": "locale", "claim.name": "locale", "jsonType.label": "String", "id.token.claim": "true", "access.token.claim": "true", "userinfo.token.claim": "true" } },
+        { "name": "phone_verified","protocol": "openid-connect","protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": { "user.attribute": "phone_verified", "claim.name": "phone_verified", "jsonType.label": "boolean", "id.token.claim": "true", "access.token.claim": "true", "userinfo.token.claim": "true" } }
+      ]
+    },
+    {
+      "clientId": "foodsave-web",
+      "name": "FoodSave Web (Partner & Admin Panel)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "CHANGE_ME",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["http://localhost:3001/*", "http://localhost:3002/*"],
+      "webOrigins": ["+"],
+      "attributes": {
+        "post.logout.redirect.uris": "+",
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        { "name": "foodsave_id", "protocol": "openid-connect", "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": { "user.attribute": "foodsave_id", "claim.name": "foodsave_id", "jsonType.label": "String", "id.token.claim": "true", "access.token.claim": "true", "userinfo.token.claim": "true" } },
+        { "name": "partner_id",  "protocol": "openid-connect", "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": { "user.attribute": "partner_id", "claim.name": "partner_id", "jsonType.label": "String", "id.token.claim": "true", "access.token.claim": "true", "userinfo.token.claim": "true" } }
+      ]
+    },
+    {
+      "clientId": "foodsave-backend",
+      "name": "FoodSave Backend (service-to-service)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "CHANGE_ME",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "attributes": {
+        "use.refresh.tokens": "false"
+      }
+    }
+  ],
+  "authenticationFlows": [],
+  "users": [
+    {
+      "username": "admin@foodsave.kz",
+      "enabled": true,
+      "email": "admin@foodsave.kz",
+      "emailVerified": true,
+      "firstName": "FoodSave",
+      "lastName": "Admin",
+      "credentials": [
+        { "type": "password", "value": "CHANGE_ME", "temporary": false }
+      ],
+      "realmRoles": ["SUPER_ADMIN", "ADMIN", "offline_access"],
+      "attributes": {
+        "foodsave_id": ["FS-KZ-000000"],
+        "locale": ["ru"]
+      }
+    }
+  ]
+}

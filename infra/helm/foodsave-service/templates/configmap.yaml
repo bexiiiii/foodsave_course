@@ -1,0 +1,39 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "foodsave.fullname" . }}-config
+  labels:
+    {{- include "foodsave.labels" . | nindent 4 }}
+data:
+  SPRING_PROFILES_ACTIVE: {{ .Values.config.springProfile | quote }}
+  SPRING_APPLICATION_NAME: {{ .Values.name | quote }}
+  SPRING_CONFIG_IMPORT: "optional:configserver:{{ .Values.config.configServerUrl }}"
+
+  # RabbitMQ
+  SPRING_RABBITMQ_HOST: {{ .Values.config.rabbitmqHost | quote }}
+  SPRING_RABBITMQ_PORT: {{ .Values.config.rabbitmqPort | quote }}
+
+  # Redis
+  SPRING_DATA_REDIS_HOST: {{ .Values.config.redisHost | quote }}
+  SPRING_DATA_REDIS_PORT: {{ .Values.config.redisPort | quote }}
+
+  # OAuth/Keycloak
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: {{ .Values.config.keycloakIssuerUri | quote }}
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "{{ .Values.config.keycloakIssuerUri }}/protocol/openid-connect/certs"
+
+  {{- if .Values.db.enabled }}
+  # DB — пароли инжектятся Vault Agent'ом, тут только host/port/db/schema
+  SPRING_DATASOURCE_URL: "jdbc:postgresql://{{ .Values.db.host }}:{{ .Values.db.port }}/{{ .Values.db.name }}"
+  SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_SCHEMA: {{ .Values.db.schema | quote }}
+  SPRING_LIQUIBASE_DEFAULT_SCHEMA: {{ .Values.db.schema | quote }}
+  SPRING_LIQUIBASE_LIQUIBASE_SCHEMA: {{ .Values.db.schema | quote }}
+  {{- end }}
+
+  # Observability
+  MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: "health,info,prometheus,metrics"
+  MANAGEMENT_METRICS_TAGS_APPLICATION: {{ .Values.name | quote }}
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4317"
+  OTEL_SERVICE_NAME: {{ .Values.name | quote }}
+
+  # JVM heap
+  JAVA_TOOL_OPTIONS: "-XX:+UseContainerSupport -XX:MaxRAMPercentage={{ .Values.config.jvmHeapMaxPercent }}.0 -XX:+ExitOnOutOfMemoryError"

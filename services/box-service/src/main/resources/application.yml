@@ -1,0 +1,86 @@
+server:
+  port: 8086
+  shutdown: graceful
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  application:
+    name: box-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/foodsave_boxes
+    username: foodsave
+    password: foodsave_dev
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      # PostGIS в этой базе установлен в схему boxes. Без неё в search_path
+      # соединение не знает тип geography, и поиск по расстоянию падает 500.
+      # Раньше схема попадала туда случайно — через соединение, которым
+      # пользовался Liquibase, — поэтому ошибка была то есть, то нет.
+      connection-init-sql: SET search_path TO boxes, public
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: boxes
+        jdbc:
+          time_zone: UTC
+        format_sql: false
+    open-in-view: false
+  liquibase:
+    change-log: classpath:/db/changelog/db.changelog-master.yaml
+    default-schema: boxes
+    liquibase-schema: boxes
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: foodsave
+    password: foodsave_dev
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: foodsave_dev
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/foodsave
+          jwk-set-uri: http://localhost:8180/realms/foodsave/protocol/openid-connect/certs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+foodsave:
+  grpc:
+    server:
+      enabled: true
+      port: 9086
+    client:
+      partner: ${PARTNER_GRPC:localhost:9083}
+      # Сохранённая точка и предпочтения покупателя — для «боксов рядом под себя».
+      user: ${USER_GRPC:localhost:9082}
+  share:
+    # Где открываются ссылки «Поделиться»: /b/{id} отдаёт страницу с превью.
+    web-base: ${SHARE_WEB_BASE:https://foodsave.kz}
+  # Привязка домена ссылок к приложению (Universal Links / App Links).
+  # Пусто — файлы привязки отдают 404, ссылки открываются в браузере.
+  app-links:
+    # Team ID и bundle ID текущего подписанного iOS приложения. Переменная
+    # позволяет добавить дополнительные targets без новой сборки backend.
+    ios-app-ids: ${APP_LINKS_IOS_APP_IDS:8PA69LQ62B.com.foodsave.kz}
+    android-package: ${APP_LINKS_ANDROID_PACKAGE:}
+    android-sha256: ${APP_LINKS_ANDROID_SHA256:}    # отпечатки ключа подписи через запятую
+
+logging:
+  level:
+    kz.foodsave: DEBUG

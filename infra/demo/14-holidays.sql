@@ -1,0 +1,23 @@
+-- База: foodsave_partners
+BEGIN;
+
+INSERT INTO partners.partner_holidays (id, partner_id, holiday_date, closed, open_time, close_time)
+VALUES
+  -- Полностью закрыты.
+  ('d0d00000-0000-0000-0000-00000000a001','d0d00000-0000-0000-0000-0000000000a1',
+   DATE '2027-01-01', TRUE, NULL, NULL),
+  ('d0d00000-0000-0000-0000-00000000a002','d0d00000-0000-0000-0000-0000000000a1',
+   DATE '2027-01-02', TRUE, NULL, NULL),
+  -- Сокращённый день: закрыто не значит нерабочий — часы просто другие.
+  ('d0d00000-0000-0000-0000-00000000a003','d0d00000-0000-0000-0000-0000000000a1',
+   DATE '2026-12-31', FALSE, TIME '09:00', TIME '17:00'),
+  ('d0d00000-0000-0000-0000-00000000a004','d0d00000-0000-0000-0000-0000000000a2',
+   DATE '2027-01-01', TRUE, NULL, NULL),
+  ('d0d00000-0000-0000-0000-00000000a005','d0d00000-0000-0000-0000-0000000000a2',
+   DATE '2027-03-22', FALSE, TIME '10:00', TIME '16:00'),
+  ('d0d00000-0000-0000-0000-00000000a006','d0d00000-0000-0000-0000-0000000000a3',
+   DATE '2027-01-01', TRUE, NULL, NULL)
+ON CONFLICT (id) DO UPDATE SET
+  closed = EXCLUDED.closed, open_time = EXCLUDED.open_time, close_time = EXCLUDED.close_time;
+
+COMMIT;

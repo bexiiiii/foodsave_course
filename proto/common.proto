@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package foodsave.v1.common;
+
+option java_multiple_files = true;
+option java_package = "kz.foodsave.proto.common";
+option java_outer_classname = "CommonProto";
+
+import "google/protobuf/timestamp.proto";
+
+message Empty {}
+
+message Money {
+  int64 amount_cents = 1;       // KZT in tiyin (1 KZT = 100 tiyin)
+  string currency = 2;          // ISO 4217 — "KZT"
+}
+
+message Page {
+  int32 page = 1;               // zero-based
+  int32 size = 2;
+}
+
+message Coordinates {
+  double latitude = 1;
+  double longitude = 2;
+}
+
+message ErrorDetail {
+  string code = 1;
+  string message = 2;
+  map<string, string> details = 3;
+}

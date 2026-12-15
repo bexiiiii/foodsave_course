@@ -1,0 +1,76 @@
+server:
+  port: 8098
+  shutdown: graceful
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  application:
+    name: support-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/foodsave_support
+    username: foodsave
+    password: foodsave_dev
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: support
+        jdbc:
+          time_zone: UTC
+        format_sql: false
+    open-in-view: false
+  liquibase:
+    change-log: classpath:/db/changelog/db.changelog-master.yaml
+    default-schema: support
+    liquibase-schema: support
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: foodsave
+    password: foodsave_dev
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/foodsave
+          jwk-set-uri: http://localhost:8180/realms/foodsave/protocol/openid-connect/certs
+
+  jackson:
+    deserialization:
+      fail-on-null-for-primitives: false
+      fail-on-unknown-properties: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+foodsave:
+  grpc:
+    server:
+      enabled: true
+      port: 9098
+    client:
+      order: ${ORDER_GRPC:localhost:9087}
+  support:
+    # SLA-порог (часы) для refund/dispute: при превышении строка помечается breached
+    sla-hours: 24
+    # Автоответ покупателю при первом назначении тикета / переводе в IN_PROGRESS (один раз на тикет).
+    # text пустой — используется встроенный «Мы взяли ваше обращение в работу…».
+    auto-reply:
+      enabled: ${SUPPORT_AUTO_REPLY_ENABLED:true}
+      text: ${SUPPORT_AUTO_REPLY_TEXT:}
+
+logging:
+  level:
+    kz.foodsave: DEBUG

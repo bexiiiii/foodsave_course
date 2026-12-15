@@ -1,0 +1,27 @@
+# syntax=docker/dockerfile:1.7
+
+FROM eclipse-temurin:21-jre-jammy
+
+ARG SERVICE
+ARG JAR_FILE
+
+ENV SERVICE_NAME=${SERVICE} \
+    SPRING_PROFILES_ACTIVE=prod \
+    JAVA_TOOL_OPTIONS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom"
+
+RUN groupadd --gid 10001 foodsave && \
+    useradd --uid 10001 --gid foodsave --shell /usr/sbin/nologin --create-home foodsave && \
+    mkdir -p /app && chown foodsave:foodsave /app && \
+    apt-get update && apt-get install -y --no-install-recommends tini ca-certificates curl && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY --chown=foodsave:foodsave ${JAR_FILE} /app/app.jar
+
+USER foodsave
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+    CMD for port in 8080 8081 8082 8083 8084 8085 8086 8087 8088 8089 8090 8091 8092 8093 8094 8095 8096 8097 8098 8099; do curl -fsS "http://127.0.0.1:${port}/actuator/health/liveness" && exit 0; done; exit 1
+
+ENTRYPOINT ["/usr/bin/tini", "--"]
+CMD ["java", "-jar", "/app/app.jar"]

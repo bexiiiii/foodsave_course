@@ -1,0 +1,144 @@
+server:
+  port: 8089
+  shutdown: graceful
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  task:
+    scheduling:
+      # Подборка в пик идёт минуты — рассылки по расписанию не должны ждать её в одном потоке.
+      pool:
+        size: 3
+  application:
+    name: notification-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/foodsave_notifications
+    username: foodsave
+    password: foodsave_dev
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: notifications
+        jdbc:
+          time_zone: UTC
+        format_sql: false
+    open-in-view: false
+  liquibase:
+    change-log: classpath:/db/changelog/db.changelog-master.yaml
+    default-schema: notifications
+    liquibase-schema: notifications
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: foodsave
+    password: foodsave_dev
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: foodsave_dev
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/foodsave
+          jwk-set-uri: http://localhost:8180/realms/foodsave/protocol/openid-connect/certs
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USER:}
+    password: ${SMTP_PASS:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+foodsave:
+  grpc:
+    server:
+      enabled: true
+      port: 9089
+    client:
+      # Настройки уведомлений пользователя и подписчики зон «Уведомить меня».
+      user: ${USER_GRPC:localhost:9082}
+      geo: ${GEO_GRPC:localhost:9083}
+      # Владелец и сотрудники заведения — получатели пушей FoodSave Partner.
+      partner: ${PARTNER_GRPC:localhost:9083}
+      # Живые боксы для персональных рассылок.
+      box: ${BOX_GRPC:localhost:9086}
+      # История заказов — подборке в пик (заведение, где уже брали бокс, выше).
+      order: ${ORDER_GRPC:localhost:9087}
+  # Письма команде о ключевых событиях (новая заявка заведения, возврат, спор, тикет, выплата…).
+  # Получатели по умолчанию — те же, что у ежедневного отчёта.
+  admin-alerts:
+    emails: ${ADMIN_ALERT_EMAILS:${DAILY_REPORT_EMAILS:}}
+    admin-web-url: ${ADMIN_WEB_URL:https://superadmin.foodsave.kz}
+  notification:
+    # Подборка в пик: один персональный пуш в обед и вечером вместо пуша на каждый бокс.
+    # Время по Алматы; админка («Настройки → Уведомления») может поменять время и
+    # выключить окно, здесь — значения по умолчанию и аварийный выключатель.
+    peak:
+      enabled: ${PEAK_DIGEST_ENABLED:true}
+      lunch:
+        enabled: true
+        time: "11:30"
+      evening:
+        enabled: true
+        time: "18:00"
+      # Бокс попадает в подборку, если до конца окна выдачи больше этого.
+      min-lead-minutes: 45
+      # Сколько после назначенного времени ещё можно отправить (перезапуск сервиса).
+      catch-up-minutes: 15
+    fcm:
+      dry-run: ${FCM_DRY_RUN:true}
+      project-id: ${FCM_PROJECT_ID:}
+      service-account-json: ${FCM_SERVICE_ACCOUNT_JSON:}
+    devices:
+      # Ночная проверка «тихих» удалений: токены, которых не видели stale-days дней,
+      # проверяются у FCM пушем validate_only (ничего не доставляется).
+      validate-enabled: ${DEVICE_VALIDATE_ENABLED:true}
+      validate-cron: "0 40 4 * * *"
+      stale-days: 7
+      validate-limit: 5000
+      # Не открывали столько дней — токен гаснет с причиной EXPIRED_INACTIVE (0 — выключено).
+      expire-after-days: ${DEVICE_EXPIRE_AFTER_DAYS:270}
+    sms:
+      dry-run: ${SMS_DRY_RUN:true}
+      mobizon-key: ${MOBIZON_API_KEY:}
+      from: FoodSave
+    email:
+      dry-run: ${EMAIL_DRY_RUN:true}
+      from: ${RESEND_FROM_EMAIL:no-reply@foodsave.kz}
+      resend:
+        api-key: ${RESEND_API_KEY:}
+        sender-name: ${RESEND_FROM_NAME:FoodSave}
+    telegram:
+      # Бот для служебных сообщений команде; пусто — Telegram-канал пропускается.
+      # TELEGRAM_BOT_TOKEN не задан — берём бота оповещений о заказах (LEGACY_TELEGRAM_BOT_TOKEN).
+      bot-token: ${TELEGRAM_BOT_TOKEN:${LEGACY_TELEGRAM_BOT_TOKEN:}}
+  support:
+    # Кому в Telegram писать «покупатель написал в поддержку», список через запятую.
+    # По умолчанию — те же чаты, что получают оповещения о заказах. Пусто — не отправляется.
+    telegram-chat-ids: ${SUPPORT_TELEGRAM_CHAT_IDS:${LEGACY_TELEGRAM_ORDER_CHAT_IDS:}}
+  reports:
+    daily:
+      # Получатели ежедневного отчёта (собирает analytics-service), списки через запятую.
+      # Те же переменные читает analytics-service: обе пустые — отчёт не отправляется.
+      telegram-chat-ids: ${DAILY_REPORT_TELEGRAM_CHAT_IDS:}
+      emails: ${DAILY_REPORT_EMAILS:}
+
+logging:
+  level:
+    kz.foodsave: DEBUG

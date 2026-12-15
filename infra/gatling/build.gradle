@@ -1,0 +1,14 @@
+// Standalone Gradle проект для нагрузочного тестирования через Gatling.
+// Не подключается к корневому settings.gradle намеренно — запускается отдельно:
+//   cd infra/gatling && ./gradlew gatlingRun
+plugins {
+    id 'io.gatling.gradle' version '3.11.5'
+}
+
+repositories {
+    mavenCentral()
+}
+
+gatling {
+    // simulations: указываем класс/паттерн при необходимости
+}

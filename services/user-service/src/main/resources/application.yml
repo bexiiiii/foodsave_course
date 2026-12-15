@@ -1,0 +1,54 @@
+server:
+  port: 8082
+  shutdown: graceful
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  application:
+    name: user-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/foodsave_users
+    username: foodsave
+    password: foodsave_dev
+    hikari:
+      maximum-pool-size: 10
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: users
+        jdbc:
+          time_zone: UTC
+    open-in-view: false
+  liquibase:
+    change-log: classpath:/db/changelog/db.changelog-master.yaml
+    default-schema: users
+    liquibase-schema: users
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: foodsave
+    password: foodsave_dev
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/foodsave
+
+foodsave:
+  grpc:
+    server:
+      enabled: true
+      port: 9082
+    client:
+      loyalty: ${LOYALTY_GRPC:localhost:9092}
+      partner: ${PARTNER_GRPC:localhost:9083}
+      auth: ${AUTH_GRPC:localhost:9081}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus

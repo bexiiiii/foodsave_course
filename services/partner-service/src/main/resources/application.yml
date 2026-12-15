@@ -1,0 +1,86 @@
+server:
+  port: 8083
+  shutdown: graceful
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  application:
+    name: partner-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/foodsave_partners
+    username: foodsave
+    password: foodsave_dev
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:foodsave_dev}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: partners
+        jdbc:
+          time_zone: UTC
+    open-in-view: false
+  liquibase:
+    change-log: classpath:/db/changelog/db.changelog-master.yaml
+    default-schema: partners
+    liquibase-schema: partners
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: foodsave
+    password: foodsave_dev
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/foodsave
+
+foodsave:
+  grpc:
+    server:
+      enabled: true
+      port: 9083
+    client:
+      box: ${BOX_GRPC:localhost:9086}
+      order: ${ORDER_GRPC:localhost:9087}
+      review: ${REVIEW_GRPC:localhost:9083}  # отзывы в этом же процессе
+      user: ${USER_GRPC:localhost:9082}
+      # Аккаунты владельцев из заявок «Подключить заведение».
+      auth: ${AUTH_GRPC:localhost:9081}
+      analytics: ${ANALYTICS_GRPC:localhost:9093}
+      # Синхронизация меню с кассой (бывший menu-service).
+      pos: ${POS_GRPC:localhost:9085}
+      pos-integration: ${POS_GRPC:localhost:9085}
+  # Геокодирование и маршруты (бывший geo-service).
+  nominatim:
+    base-url: ${NOMINATIM_BASE_URL:https://nominatim.openstreetmap.org}
+    user-agent: ${NOMINATIM_USER_AGENT:FoodSave/1.0 (support@foodsave.kz)}
+  routing:
+    # Disabled by default: the API returns a clearly marked straight-line estimate.
+    enabled: ${ROUTING_ENABLED:false}
+    base-url: ${ROUTING_BASE_URL:}
+    foot-base-url: ${ROUTING_FOOT_BASE_URL:}
+  review:
+    banned-words: блять,хуй,пизд,fuck,shit
+  # Партнёрский веб: ссылка из письма-приглашения в команду ведёт на /invite/{token}.
+  partner-web-url: ${PARTNER_WEB_URL:https://partner.foodsave.kz}
+  share:
+    # Где открываются ссылки «Поделиться»: /p/{id} отдаёт страницу с превью.
+    web-base: ${SHARE_WEB_BASE:https://foodsave.kz}
+  # Привязка домена ссылок к приложению (Universal Links / App Links).
+  # Пусто — файлы привязки отдают 404, ссылки открываются в браузере.
+  app-links:
+    ios-app-ids: ${APP_LINKS_IOS_APP_IDS:8PA69LQ62B.com.foodsave.kz}
+    android-package: ${APP_LINKS_ANDROID_PACKAGE:}
+    android-sha256: ${APP_LINKS_ANDROID_SHA256:}    # отпечатки ключа подписи через запятую
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus

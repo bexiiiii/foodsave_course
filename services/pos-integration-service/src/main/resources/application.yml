@@ -1,0 +1,89 @@
+server:
+  port: 8085
+  shutdown: graceful
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  application:
+    name: pos-integration-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/foodsave_pos
+    username: foodsave
+    password: foodsave_dev
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: pos
+        jdbc:
+          time_zone: UTC
+        format_sql: false
+    open-in-view: false
+  liquibase:
+    change-log: classpath:/db/changelog/db.changelog-master.yaml
+    default-schema: pos
+    liquibase-schema: pos
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: foodsave
+    password: foodsave_dev
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: foodsave_dev
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/foodsave
+          jwk-set-uri: http://localhost:8180/realms/foodsave/protocol/openid-connect/certs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+foodsave:
+  grpc:
+    server:
+      enabled: true
+      port: 9085
+    client:
+      # Приложение в кассе создаёт боксы через box-service по внутренней сети.
+      box: ${BOX_GRPC:localhost:9086}
+      # Заказы и выдача по коду для приложения в кассе.
+      order: ${ORDER_GRPC:localhost:9087}
+  pos:
+    sync:
+      # Плановая синхронизация касс: как часто проверять очередь и сколько заведений за проход.
+      scheduler-enabled: ${POS_SYNC_SCHEDULER_ENABLED:true}
+      tick-ms: ${POS_SYNC_TICK_MS:60000}
+      batch: ${POS_SYNC_BATCH:50}
+      # Интервал для нового подключения, минут (у заведения меняется из админки).
+      default-interval-minutes: ${POS_SYNC_DEFAULT_INTERVAL_MINUTES:10}
+    poster:
+      # Приложение FoodSave в аккаунте разработчика Poster. Без них установка
+      # по OAuth недоступна — заведение сможет вписать токен только руками.
+      application-id: ${POSTER_APPLICATION_ID:}
+      application-secret: ${POSTER_APPLICATION_SECRET:}
+      # Должен совпадать с Redirect URI в настройках приложения у Poster.
+      redirect-uri: ${POSTER_REDIRECT_URI:}
+      # Адрес, по которому приложение в кассе зовёт наш API: по нему Poster
+      # считает подпись, поэтому он должен совпадать символ в символ.
+      public-base-url: ${POSTER_PUBLIC_BASE_URL:https://api.dev.foodsave.kz}
+
+logging:
+  level:
+    kz.foodsave: DEBUG

@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package foodsave.v1.support;
+
+option java_multiple_files = true;
+option java_package = "kz.foodsave.proto.support";
+option java_outer_classname = "SupportServiceProto";
+
+// Контур поддержки: тикеты/диспуты/возвраты.
+// gRPC-поверхность только на чтение (для User Detail / Admin Inbox / CRM).
+// Денежные операции по возврату идут через события (refund.approved), не через gRPC.
+service SupportService {
+  rpc GetTicketCountByUser(UserRef) returns (CountResponse);
+  rpc CountOpenRefunds(CountQuery) returns (CountResponse);
+  rpc CountOpenDisputes(CountQuery) returns (CountResponse);
+}
+
+message UserRef { string user_id = 1; }
+
+// Пустой/опциональный фильтр (например partner_id для партнёрского среза).
+message CountQuery { string partner_id = 1; }
+
+message CountResponse { int64 count = 1; }

@@ -1,0 +1,107 @@
+syntax = "proto3";
+
+package foodsave.v1.user;
+
+option java_multiple_files = true;
+option java_package = "kz.foodsave.proto.user";
+option java_outer_classname = "UserServiceProto";
+
+import "google/protobuf/timestamp.proto";
+
+service UserService {
+  rpc GetUser(GetUserRequest) returns (UserResponse);
+  rpc GetUsersByIds(GetUsersByIdsRequest) returns (UsersResponse);
+  rpc UpdateUserLocale(UpdateLocaleRequest) returns (UserResponse);
+  rpc EnsureUser(EnsureUserRequest) returns (UserResponse);
+  rpc GetUserByPhone(GetUserByPhoneRequest) returns (UserResponse);
+  // Пищевые предпочтения, сохранённая точка и настройки уведомлений —
+  // одним вызовом: ими пользуются выдача боксов и рассылка пушей.
+  rpc GetPreferences(GetUserRequest) returns (UserPreferencesResponse);
+  // Удаление аккаунта по просьбе пользователя: профиль помечается удалённым,
+  // сессии отзываются, через 30 дней данные обезличиваются.
+  rpc DeleteUser(GetUserRequest) returns (UserResponse);
+  // Кто добавил это заведение в избранное — заведение снова выставило боксы,
+  // и эти люди уже доверяют ему, retention-канал сильнее общего гео-пуша.
+  rpc GetPartnerFavoriters(GetPartnerFavoritersRequest) returns (UserIdsResponse);
+  // Keycloak-id всех активных покупателей страницами (keyset по keycloak_id):
+  // рассылка «всем покупателям» кладёт сообщение во входящие и тем, у кого
+  // пуши выключены.
+  rpc ListActiveUserIds(ListActiveUserIdsRequest) returns (UserIdsResponse);
+}
+
+message ListActiveUserIdsRequest {
+  string after_keycloak_id = 1;  // пусто — с начала
+  int32 limit = 2;               // 0 — 1000
+}
+
+message GetPartnerFavoritersRequest { string partner_id = 1; }
+
+message UserIdsResponse { repeated string user_ids = 1; }
+
+message GetUserRequest { string user_id = 1; }
+
+message GetUsersByIdsRequest { repeated string user_ids = 1; }
+
+message GetUserByPhoneRequest { string phone = 1; }
+
+message UpdateLocaleRequest {
+  string user_id = 1;
+  string locale = 2;
+}
+
+message EnsureUserRequest {
+  string keycloak_id = 1;
+  string phone = 2;
+  string email = 3;
+  string locale = 4;
+  string first_name = 5;
+  string last_name = 6;
+  // Вернуть профиль, который человек удалил сам меньше 30 дней назад. Ставит только
+  // auth-service, когда вход отменяет удаление; блокировку это не снимает.
+  bool restore_deleted = 7;
+}
+
+message UserResponse {
+  string id = 1;
+  string keycloak_id = 2;
+  string foodsave_id = 3;
+  string phone = 4;
+  string email = 5;
+  string locale = 6;
+  bool is_active = 7;
+  google.protobuf.Timestamp created_at = 8;
+  // Списку сотрудников и карточке отзыва нужно имя, а не только контакты.
+  string first_name = 9;
+  string last_name = 10;
+  string avatar_url = 11;
+  // Order-service must reject a new reservation while this is false.
+  bool booking_allowed = 12;
+  google.protobuf.Timestamp restricted_until = 13;
+}
+
+message UserPreferencesResponse {
+  string user_id = 1;
+  string keycloak_id = 2;
+  repeated string dietary = 3;
+  repeated string categories = 4;
+  int32 max_distance_m = 5;          // 0 — не задан
+  bool has_location = 6;
+  double latitude = 7;
+  double longitude = 8;
+  bool push = 9;
+  bool sms = 10;
+  bool email = 11;
+  bool geo_push = 12;
+  bool marketing = 13;
+  string quiet_hours_start = 14;     // "HH:mm", пусто — тихих часов нет
+  string quiet_hours_end = 15;
+  // Маркетинговые пуши по типам. type_settings = true — поля ниже заполнены
+  // (старый user-service их не знает, тогда оба типа считаются включёнными).
+  bool favorites_push = 16;          // «Избранное»: любимое заведение выставило боксы
+  bool promo_push = 17;              // «Акции»: возврат, напоминания, рассылки
+  bool type_settings = 18;
+}
+
+message UsersResponse {
+  repeated UserResponse users = 1;
+}

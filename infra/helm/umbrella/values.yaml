@@ -1,0 +1,168 @@
+# ────────────────────────────────────────────────────────────────────────
+# Базовые prod-values для всех 17 сервисов.
+# Среды (dev/staging/prod) переопределяют через -f values/{env}.yaml
+# Поле name + image.repository + db.schema + ports.grpc + ingress — обязательны.
+# ────────────────────────────────────────────────────────────────────────
+
+# ── INFRASTRUCTURE EDGE ─────────────────────────────────────────────────
+api-gateway:
+  name: api-gateway
+  image: { repository: ghcr.io/foodsave/api-gateway }
+  ports: { http: 8080, grpc: 0 }
+  db: { enabled: false }
+  vault: { secretPath: secret/data/foodsave/api-gateway, role: foodsave-api-gateway }
+  ingress:
+    enabled: true
+    host: api.foodsave.kz
+    path: /
+    tls: { enabled: true, secretName: foodsave-api-tls }
+  autoscaling: { enabled: true, minReplicas: 3, maxReplicas: 10 }
+
+# ── AUTH ───────────────────────────────────────────────────────────────
+auth-service:
+  name: auth-service
+  image: { repository: ghcr.io/foodsave/auth-service }
+  ports: { http: 8081, grpc: 9081 }
+  db: { schema: public }  # auth не имеет своей таблицы (proxy к Keycloak)
+  vault: { secretPath: secret/data/foodsave/auth-service, role: foodsave-auth-service }
+
+# ── DOMAIN: USERS / PARTNERS / FILES ───────────────────────────────────
+user-service:
+  name: user-service
+  image: { repository: ghcr.io/foodsave/user-service }
+  ports: { http: 8082, grpc: 9082 }
+  db: { schema: users }
+  vault: { secretPath: secret/data/foodsave/user-service, role: foodsave-user-service }
+
+partner-service:
+  name: partner-service
+  image: { repository: ghcr.io/foodsave/partner-service }
+  ports: { http: 8083, grpc: 9083 }
+  db: { schema: partners }
+  vault: { secretPath: secret/data/foodsave/partner-service, role: foodsave-partner-service }
+
+file-service:
+  name: file-service
+  image: { repository: ghcr.io/foodsave/file-service }
+  ports: { http: 8088, grpc: 0 }
+  db: { schema: files }
+  vault: { secretPath: secret/data/foodsave/file-service, role: foodsave-file-service }
+
+# ── DOMAIN: MENU / POS / BOX / GEO ─────────────────────────────────────
+menu-service:
+  name: menu-service
+  image: { repository: ghcr.io/foodsave/menu-service }
+  ports: { http: 8084, grpc: 9084 }
+  db: { schema: menu }
+  vault: { secretPath: secret/data/foodsave/menu-service, role: foodsave-menu-service }
+
+pos-integration-service:
+  name: pos-integration-service
+  image: { repository: ghcr.io/foodsave/pos-integration-service }
+  ports: { http: 8085, grpc: 9085 }
+  db: { schema: pos }
+  vault: { secretPath: secret/data/foodsave/pos-integration-service, role: foodsave-pos-integration-service }
+  ingress:
+    # Только endpoint webhook'ов Poster — публичен
+    enabled: true
+    host: api.foodsave.kz
+    path: /api/v1/pos/webhooks
+    pathType: Prefix
+    tls: { enabled: true, secretName: foodsave-api-tls }
+
+box-service:
+  name: box-service
+  image: { repository: ghcr.io/foodsave/box-service }
+  ports: { http: 8086, grpc: 9086 }
+  db: { schema: boxes }
+  vault: { secretPath: secret/data/foodsave/box-service, role: foodsave-box-service }
+  resources: { requests: { cpu: 300m, memory: 768Mi }, limits: { cpu: 2000m, memory: 1500Mi } }
+
+geo-service:
+  name: geo-service
+  image: { repository: ghcr.io/foodsave/geo-service }
+  ports: { http: 8090, grpc: 9090 }
+  db: { schema: geo }
+  vault: { secretPath: secret/data/foodsave/geo-service, role: foodsave-geo-service }
+  autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 8 }
+
+# ── DOMAIN: ORDERS / PAYMENTS / NOTIFICATIONS / COMMISSION ─────────────
+order-service:
+  name: order-service
+  image: { repository: ghcr.io/foodsave/order-service }
+  ports: { http: 8087, grpc: 9087 }
+  db: { schema: orders }
+  vault: { secretPath: secret/data/foodsave/order-service, role: foodsave-order-service }
+  autoscaling: { enabled: true, minReplicas: 3, maxReplicas: 10 }
+  # WebSocket: sticky session не нужен (STOMP over single connection)
+
+payment-service:
+  name: payment-service
+  image: { repository: ghcr.io/foodsave/payment-service }
+  ports: { http: 8092, grpc: 9092 }
+  db: { schema: payments }
+  vault: { secretPath: secret/data/foodsave/payment-service, role: foodsave-payment-service }
+  ingress:
+    # Webhook от PayBox/CloudPayments
+    enabled: true
+    host: api.foodsave.kz
+    path: /api/v1/payments/webhook
+    pathType: Prefix
+    tls: { enabled: true, secretName: foodsave-api-tls }
+
+notification-service:
+  name: notification-service
+  image: { repository: ghcr.io/foodsave/notification-service }
+  ports: { http: 8089, grpc: 9089 }
+  db: { schema: notifications }
+  vault: { secretPath: secret/data/foodsave/notification-service, role: foodsave-notification-service }
+
+commission-service:
+  name: commission-service
+  image: { repository: ghcr.io/foodsave/commission-service }
+  ports: { http: 8094, grpc: 9094 }
+  db: { schema: commissions }
+  vault: { secretPath: secret/data/foodsave/commission-service, role: foodsave-commission-service }
+  replicaCount: 2
+
+# ── DOMAIN: REVIEWS / LOYALTY / ANALYTICS / ADVERTISING ────────────────
+review-service:
+  name: review-service
+  image: { repository: ghcr.io/foodsave/review-service }
+  ports: { http: 8091, grpc: 9091 }
+  db: { schema: reviews }
+  vault: { secretPath: secret/data/foodsave/review-service, role: foodsave-review-service }
+
+loyalty-service:
+  name: loyalty-service
+  image: { repository: ghcr.io/foodsave/loyalty-service }
+  ports: { http: 8093, grpc: 9093 }
+  db: { schema: loyalty }
+  vault: { secretPath: secret/data/foodsave/loyalty-service, role: foodsave-loyalty-service }
+
+analytics-service:
+  name: analytics-service
+  image: { repository: ghcr.io/foodsave/analytics-service }
+  ports: { http: 8095, grpc: 9095 }
+  db: { schema: analytics }
+  vault: { secretPath: secret/data/foodsave/analytics-service, role: foodsave-analytics-service }
+  resources: { requests: { cpu: 500m, memory: 1Gi }, limits: { cpu: 2000m, memory: 2Gi } }
+
+advertising-service:
+  name: advertising-service
+  image: { repository: ghcr.io/foodsave/advertising-service }
+  ports: { http: 8096, grpc: 9096 }
+  db: { schema: advertising }
+  vault: { secretPath: secret/data/foodsave/advertising-service, role: foodsave-advertising-service }
+
+# ── CART ──────────────────────────────────────────────────────────────
+cart-service:
+  name: cart-service
+  image: { repository: ghcr.io/foodsave/cart-service }
+  ports: { http: 8097, grpc: 9097 }
+  db: { enabled: false }   # Redis only
+  vault: { secretPath: secret/data/foodsave/cart-service, role: foodsave-cart-service }
+  autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 6 }
+  resources:
+    requests: { cpu: 150m, memory: 384Mi }
+    limits:   { cpu: 1000m, memory: 768Mi }

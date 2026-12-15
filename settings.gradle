@@ -1,0 +1,30 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'foodsave-backend'
+
+include 'shared:shared-domain'
+include 'shared:shared-security'
+include 'shared:shared-grpc'
+include 'shared:shared-messaging'
+include 'shared:shared-export'
+include 'shared:shared-realtime'
+
+include 'services:api-gateway'
+include 'services:auth-service'
+include 'services:user-service'
+include 'services:partner-service'
+include 'services:pos-integration-service'
+include 'services:box-service'
+include 'services:order-service'
+include 'services:payment-service'
+include 'services:notification-service'
+include 'services:loyalty-service'
+include 'services:analytics-service'
+include 'services:file-service'
+include 'services:support-service'
+include 'services:admin-platform-service'

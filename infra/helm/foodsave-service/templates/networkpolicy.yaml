@@ -1,0 +1,63 @@
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "foodsave.fullname" . }}
+  labels:
+    {{- include "foodsave.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "foodsave.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Принимаем трафик из ingress-nginx, api-gateway и других сервисов в namespace foodsave
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/part-of: foodsave
+      ports:
+        - port: {{ .Values.ports.http }}
+          protocol: TCP
+        {{- if gt (int .Values.ports.grpc) 0 }}
+        - port: {{ .Values.ports.grpc }}
+          protocol: TCP
+        {{- end }}
+  egress:
+    # DNS
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    # Все разрешённые downstream сервисы в том же namespace
+    - to:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/part-of
+                operator: In
+                values: [foodsave]
+    # Egress к infra: postgres / rabbitmq / redis / vault / config-server / otel
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              foodsave/role: infra
+    # Egress в интернет для POS API (joinposter.com), Mapbox, FCM, PayBox
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 169.254.169.254/32   # cloud metadata
+      ports:
+        - port: 443
+          protocol: TCP
+{{- end }}

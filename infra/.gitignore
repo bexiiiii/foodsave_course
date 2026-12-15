@@ -1,0 +1,8 @@
+.env
+.env.local
+*.tfstate
+*.tfstate.*
+.terraform/
+vault-secrets/
+*.retry
+.DS_Store

@@ -1,0 +1,80 @@
+apiVersion: v2
+name: foodsave-platform
+description: Umbrella chart deploying all FoodSave services
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+
+dependencies:
+  - name: foodsave-service
+    alias: api-gateway
+    version: 0.1.0
+    repository: file://../foodsave-service
+  - name: foodsave-service
+    alias: auth-service
+    version: 0.1.0
+    repository: file://../foodsave-service
+  - name: foodsave-service
+    alias: user-service
+    version: 0.1.0
+    repository: file://../foodsave-service
+  - name: foodsave-service
+    alias: partner-service
+    version: 0.1.0
+    repository: file://../foodsave-service
+  - name: foodsave-service
+    alias: menu-service
+    version: 0.1.0
+    repository: file://../foodsave-service
+  - name: foodsave-service
+    alias: pos-integration-service
+    version: 0.1.0
+    repository: file://../foodsave-service
+  - name: foodsave-service
+    alias: box-service
+    version: 0.1.0
+    repository: file://../foodsave-service
+  - name: foodsave-service
+    alias: geo-service
+    version: 0.1.0
+    repository: file://../foodsave-service
+  - name: foodsave-service
+    alias: order-service
+    version: 0.1.0
+    repository: file://../foodsave-service
+  - name: foodsave-service
+    alias: payment-service
+    version: 0.1.0
+    repository: file://../foodsave-service
+  - name: foodsave-service
+    alias: notification-service
+    version: 0.1.0
+    repository: file://../foodsave-service
+  - name: foodsave-service
+    alias: commission-service
+    version: 0.1.0
+    repository: file://../foodsave-service
+  - name: foodsave-service
+    alias: file-service
+    version: 0.1.0
+    repository: file://../foodsave-service
+  - name: foodsave-service
+    alias: review-service
+    version: 0.1.0
+    repository: file://../foodsave-service
+  - name: foodsave-service
+    alias: loyalty-service
+    version: 0.1.0
+    repository: file://../foodsave-service
+  - name: foodsave-service
+    alias: analytics-service
+    version: 0.1.0
+    repository: file://../foodsave-service
+  - name: foodsave-service
+    alias: advertising-service
+    version: 0.1.0
+    repository: file://../foodsave-service
+  - name: foodsave-service
+    alias: cart-service
+    version: 0.1.0
+    repository: file://../foodsave-service

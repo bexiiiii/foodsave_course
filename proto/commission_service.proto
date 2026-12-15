@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package foodsave.v1.commission;
+
+option java_multiple_files = true;
+option java_package = "kz.foodsave.proto.commission";
+option java_outer_classname = "CommissionServiceProto";
+
+service CommissionService {
+  rpc CalculateCommission(CalculateRequest) returns (CommissionResponse);
+  rpc GetEffectiveRate(GetRateRequest) returns (RateResponse);
+}
+
+message CalculateRequest {
+  string partner_id = 1;
+  int64 order_amount_cents = 2;
+}
+
+message CommissionResponse {
+  int64 partner_amount_cents = 1;
+  int64 platform_amount_cents = 2;
+  double rate_applied = 3;
+}
+
+message GetRateRequest { string partner_id = 1; }
+
+message RateResponse {
+  double rate_percent = 1;
+  bool is_override = 2;
+}

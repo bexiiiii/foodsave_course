@@ -1,0 +1,112 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "foodsave.fullname" . }}
+  labels:
+    {{- include "foodsave.labels" . | nindent 4 }}
+spec:
+  replicas: {{ if .Values.autoscaling.enabled }}{{ .Values.autoscaling.minReplicas }}{{ else }}{{ .Values.replicaCount }}{{ end }}
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- include "foodsave.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "foodsave.selectorLabels" . | nindent 8 }}
+      annotations:
+        # Перезапустить pod при изменении ConfigMap
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- if .Values.vault.enabled }}
+        vault.hashicorp.com/agent-inject: "true"
+        vault.hashicorp.com/role: {{ .Values.vault.role | quote }}
+        vault.hashicorp.com/agent-inject-secret-app-secrets.env: {{ .Values.vault.secretPath | quote }}
+        vault.hashicorp.com/agent-inject-template-app-secrets.env: |
+          {{`{{- with secret "`}}{{ .Values.vault.secretPath }}{{`" -}}`}}
+          {{`{{- range $k, $v := .Data.data -}}`}}
+          {{`export {{ $k }}={{ $v }}`}}
+          {{`{{ end -}}{{- end -}}`}}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ include "foodsave.fullname" . }}
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: app
+          image: "{{ .Values.image.repository }}:{{ include "foodsave.imageTag" . }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.ports.http }}
+              protocol: TCP
+            {{- if gt (int .Values.ports.grpc) 0 }}
+            - name: grpc
+              containerPort: {{ .Values.ports.grpc }}
+              protocol: TCP
+            {{- end }}
+          {{- if .Values.vault.enabled }}
+          # Загружаем секреты из файла, который сгенерил Vault Agent
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -e
+              if [ -f /vault/secrets/app-secrets.env ]; then
+                . /vault/secrets/app-secrets.env
+              fi
+              exec /usr/bin/tini -- java -jar /app/app.jar
+          {{- end }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "foodsave.fullname" . }}-config
+          env:
+            - name: SERVER_PORT
+              value: "{{ .Values.ports.http }}"
+            {{- if gt (int .Values.ports.grpc) 0 }}
+            - name: FOODSAVE_GRPC_SERVER_PORT
+              value: "{{ .Values.ports.grpc }}"
+            {{- end }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.probes.liveness.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.liveness.periodSeconds }}
+            timeoutSeconds: {{ .Values.probes.liveness.timeoutSeconds }}
+            failureThreshold: {{ .Values.probes.liveness.failureThreshold }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.probes.readiness.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.readiness.periodSeconds }}
+            timeoutSeconds: {{ .Values.probes.readiness.timeoutSeconds }}
+            failureThreshold: {{ .Values.probes.readiness.failureThreshold }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          lifecycle:
+            preStop:
+              exec:
+                # Даём LB / Service endpoints обновиться, потом JVM получит SIGTERM и
+                # завершит in-flight requests за счёт spring.lifecycle.timeout-per-shutdown-phase
+                command: ["/bin/sh", "-c", "sleep {{ .Values.preStopSleepSeconds }}"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

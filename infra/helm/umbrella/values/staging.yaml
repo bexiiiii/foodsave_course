@@ -1,0 +1,32 @@
+# Staging — production-like, но 1-2 реплики и меньше ресурсов
+_staging_common: &staging_common
+  replicaCount: 2
+  autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 4 }
+  pdb: { enabled: true, minAvailable: 1 }
+  config:
+    springProfile: staging
+    keycloakIssuerUri: https://staging-auth.foodsave.kz/realms/foodsave
+
+api-gateway:
+  <<: *staging_common
+  ingress: { enabled: true, host: staging-api.foodsave.kz, path: /, tls: { enabled: true, secretName: foodsave-staging-api-tls } }
+auth-service:         *staging_common
+user-service:         *staging_common
+partner-service:      *staging_common
+file-service:         *staging_common
+menu-service:         *staging_common
+pos-integration-service:
+  <<: *staging_common
+  ingress: { enabled: true, host: staging-api.foodsave.kz, path: /api/v1/pos/webhooks, pathType: Prefix, tls: { enabled: true, secretName: foodsave-staging-api-tls } }
+box-service:          *staging_common
+geo-service:          *staging_common
+order-service:        *staging_common
+payment-service:
+  <<: *staging_common
+  ingress: { enabled: true, host: staging-api.foodsave.kz, path: /api/v1/payments/webhook, pathType: Prefix, tls: { enabled: true, secretName: foodsave-staging-api-tls } }
+notification-service: *staging_common
+commission-service:   *staging_common
+review-service:       *staging_common
+loyalty-service:      *staging_common
+analytics-service:    *staging_common
+advertising-service:  *staging_common

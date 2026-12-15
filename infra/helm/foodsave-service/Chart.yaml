@@ -1,0 +1,12 @@
+apiVersion: v2
+name: foodsave-service
+description: Reusable Helm chart for a single FoodSave Java microservice
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+keywords:
+  - foodsave
+  - spring-boot
+  - microservice
+maintainers:
+  - name: FoodSave platform team

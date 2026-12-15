@@ -20,7 +20,7 @@ BOARD = "https://github.com/bexiiiii/foodsave_course/issues  (task list; add the
 SNAPSHOT = "commit 883048b on branch main of the code repository, 8 December 2026"
 
 CSS = """
-@page { size: A4; margin: 13mm 17mm; }
+@page { size: A4; margin: 11mm 17mm; }
 * { box-sizing: border-box; }
 body { font-family: "Times New Roman", Times, serif; font-size: 11.5pt; line-height: 1.42; color: #16202b; margin: 0; }
 h1 { font-size: 19pt; line-height: 1.2; margin: 0 0 3pt; color: #0b3d6b; }
@@ -374,7 +374,7 @@ def charter(name):
 <h2>9. Current project status</h2>{STATUS}
 <h2>10. Individual responsibilities</h2>{responsibilities(name)}
 <h2>11. Initial task board</h2><p>Board: {BOARD}</p>{board(name)}
-<h2>12. Repository link</h2><p>Course repository (public): {REPO}<br>Code repository of the platform (private; the instructor gets access by invitation): {CODE_REPO}</p>
+<h2>12. Repository link</h2><p>Course repository (public): {REPO} — reports and a copy of the code (8 December 2026, without server files).<br>Main code repository, full history (private; the instructor gets access by invitation): {CODE_REPO}</p>
 <h2>AI Use Statement</h2>{AI_USE}
 <h2>References</h2>{REFS}
 """
@@ -407,8 +407,8 @@ maintainability, performance, security, cost and team skills [8].</p>{STACK}
 <p>Targets are goals, not results. The only number measured before the course is the search time
 in the prior load test (176 ms, 3 November 2026).</p>
 <h2>D. Submission evidence</h2>
-<p><b>Course repository (public):</b> {REPO}<br>
-<b>Code repository (private; access for the instructor by invitation):</b> {CODE_REPO}<br>
+<p><b>Course repository (public):</b> {REPO} — reports and a copy of the code (8 December 2026, without server files).<br>
+<b>Main code repository, full history (private; access for the instructor by invitation):</b> {CODE_REPO}<br>
 <b>Task board:</b> {BOARD}<br>
 <b>Prior-work snapshot:</b> {SNAPSHOT}. Only work after this snapshot is course work.</p>
 <h3>Contribution statement</h3>{responsibilities(name)}

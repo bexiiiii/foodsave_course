@@ -1,0 +1,8 @@
+databaseChangeLog:
+  - includeAll:
+      path: changes/
+      relativeToChangelogFile: true
+  # Комиссии (бывший commission-service): своя схема commissions в этой же базе.
+  - includeAll:
+      path: commissions/
+      relativeToChangelogFile: true

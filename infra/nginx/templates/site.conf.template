@@ -1,0 +1,194 @@
+# FoodSave — reverse proxy + TLS для любого домена. Шаблон: подставляются только
+# ${PUBLIC_DOMAIN} ${API_DOMAIN} ${KEYCLOAK_DOMAIN} (+ *_ALIASES — старые имена после смены домена) из .env.prod (infra/server/render-nginx.sh,
+# результат — в NGINX_CONF_DIR). Сертификат Let's Encrypt один на все имена, cert-name = PUBLIC_DOMAIN.
+#   ${API_DOMAIN}      → api-gateway:8080
+#   ${KEYCLOAK_DOMAIN} → keycloak:8080
+#   ${PUBLIC_DOMAIN}   → api-gateway (root), / → Swagger UI
+
+# ── HTTP → HTTPS redirect (acme-challenge passthrough) ────────────────
+server {
+    # Имя апстрима резолвится на каждый запрос: пересозданный контейнер
+    # получает новый IP, а без этого nginx держит старый до перезагрузки.
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    listen 80;
+    listen [::]:80;
+    server_name ${PUBLIC_DOMAIN} ${API_DOMAIN} ${KEYCLOAK_DOMAIN} ${PUBLIC_DOMAIN_ALIASES} ${API_DOMAIN_ALIASES} ${KEYCLOAK_DOMAIN_ALIASES};
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+# ── ${API_DOMAIN} → api-gateway ─────────────────────────────────
+server {
+    # Имя апстрима резолвится на каждый запрос: пересозданный контейнер
+    # получает новый IP, а без этого nginx держит старый до перезагрузки.
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name ${API_DOMAIN} ${API_DOMAIN_ALIASES};
+
+    ssl_certificate     /etc/letsencrypt/live/${PUBLIC_DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${PUBLIC_DOMAIN}/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+    ssl_prefer_server_ciphers on;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Frame-Options DENY always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+
+    client_max_body_size 50m;          # file-service upload
+    proxy_read_timeout 120s;
+    proxy_send_timeout 120s;
+
+    # WebSocket для order-service realtime
+    # Служебные эндпоинты Spring (метрики, маршруты шлюза) наружу не отдаём.
+    location ^~ /actuator {
+        return 404;
+    }
+
+    location /ws/ {
+        set $upstream_gateway api-gateway;
+        proxy_pass http://$upstream_gateway:8080$request_uri;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;  # nginx — край сети: клиентский XFF не доверяем
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 3600s;
+    }
+
+    # Карта UMap для приложения — через нас со сжатием. Их сервер отдаёт стиль карты
+    # (2,9 МБ JSON) без gzip; сжатый он весит ~430 КБ, карта на телефоне открывается
+    # в разы быстрее. Ничего не кэшируем: каждый запрос доходит до UMap с ключом клиента,
+    # учёт и лимиты остаются у них. Прокси ведёт только на api.umap.kz/api/platform/.
+    location ^~ /api/platform/ {
+        set $umap_upstream api.umap.kz;
+        proxy_pass https://$umap_upstream;
+        proxy_set_header Host api.umap.kz;
+        proxy_ssl_server_name on;
+        proxy_ssl_name api.umap.kz;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Accept-Encoding "";
+        proxy_set_header X-Real-IP $remote_addr;
+        limit_req zone=api_rl burst=120 nodelay;
+        gzip on;
+        gzip_proxied any;
+        gzip_comp_level 6;
+        gzip_min_length 1024;
+        gzip_types application/json application/vnd.mapbox-vector-tile application/x-protobuf application/octet-stream;
+    }
+
+    # Публичные картинки — из кэша nginx (см. proxy_cache_path в nginx.conf).
+    # Имена файлов — UUID, контент по имени не меняется; час — на случай замены.
+    location ~ ^/api/v1/files/(ad-banners|box-images|partner-images)/ {
+        set $upstream_gateway api-gateway;
+        proxy_pass http://$upstream_gateway:8080$request_uri;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;  # nginx — край сети: клиентский XFF не доверяем
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Request-Id $request_id;
+        proxy_cache files;
+        proxy_cache_key $request_uri;
+        proxy_cache_methods GET HEAD;
+        proxy_cache_valid 200 1h;
+        proxy_cache_lock on;
+        proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
+        proxy_ignore_headers Set-Cookie;
+        proxy_hide_header Set-Cookie;
+        add_header X-Cache $upstream_cache_status always;
+    }
+
+    location / {
+        set $upstream_gateway api-gateway;
+        proxy_pass http://$upstream_gateway:8080$request_uri;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;  # nginx — край сети: клиентский XFF не доверяем
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Request-Id $request_id;
+    }
+}
+
+# ── ${KEYCLOAK_DOMAIN} ──────────────────────────────────────────
+server {
+    # Имя апстрима резолвится на каждый запрос: пересозданный контейнер
+    # получает новый IP, а без этого nginx держит старый до перезагрузки.
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name ${KEYCLOAK_DOMAIN} ${KEYCLOAK_DOMAIN_ALIASES};
+
+    ssl_certificate     /etc/letsencrypt/live/${PUBLIC_DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${PUBLIC_DOMAIN}/privkey.pem;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $remote_addr;  # nginx — край сети: клиентский XFF не доверяем
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header X-Forwarded-Scheme https;
+    proxy_set_header X-Forwarded-Port 443;
+    proxy_buffer_size 128k;
+    proxy_buffers 4 256k;
+    proxy_busy_buffers_size 256k;
+
+    # Консоль администратора, admin REST API и realm master закрыты из интернета:
+    # сервисы ходят в Keycloak напрямую (keycloak:8080), вход пользователей идёт
+    # через /realms/foodsave. Кому консоль открыта — KEYCLOAK_ADMIN_ALLOW в .env.prod
+    # (адреса через пробел). Если там адрес самого сервера, в консоль ходят через него:
+    #   ssh -D 1080 root@<сервер>, в браузере SOCKS-прокси localhost:1080.
+    location ~ ^/(admin|realms/master)(/|$) {
+        allow 127.0.0.1;
+        allow 172.16.0.0/12;   # сеть docker
+        ${KEYCLOAK_ADMIN_ALLOW_RULES}
+        deny all;
+        set $upstream_keycloak keycloak;
+        proxy_pass http://$upstream_keycloak:8080$request_uri;
+    }
+
+    location / {
+        set $upstream_keycloak keycloak;
+        proxy_pass http://$upstream_keycloak:8080$request_uri;
+    }
+}
+
+# ── ${PUBLIC_DOMAIN} (root) → api-gateway ──────────────────────────────
+server {
+    # Имя апстрима резолвится на каждый запрос: пересозданный контейнер
+    # получает новый IP, а без этого nginx держит старый до перезагрузки.
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
+    http2 on;
+    server_name ${PUBLIC_DOMAIN} ${PUBLIC_DOMAIN_ALIASES};
+
+    ssl_certificate     /etc/letsencrypt/live/${PUBLIC_DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${PUBLIC_DOMAIN}/privkey.pem;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
+    location = / {
+        return 302 https://${API_DOMAIN}/swagger-ui/index.html;
+    }
+
+    location / {
+        set $upstream_gateway api-gateway;
+        proxy_pass http://$upstream_gateway:8080$request_uri;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;  # nginx — край сети: клиентский XFF не доверяем
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}

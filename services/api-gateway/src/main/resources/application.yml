@@ -1,0 +1,825 @@
+server:
+  port: 8080
+  shutdown: graceful
+  forward-headers-strategy: NATIVE
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  application:
+    name: api-gateway
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:foodsave_dev}
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/foodsave}
+          jwk-set-uri: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/foodsave}/protocol/openid-connect/certs
+
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 2000
+            response-timeout: 10s
+            pool:
+              max-connections: 500
+              max-idle-time: 30s
+          # ── CORS — отдельные origins per app ─────────────────────
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowedOriginPatterns:
+                  - "https://app.foodsave.kz"           # customer mobile web fallback
+                  - "https://pro.foodsave.kz"           # FoodSave Pro
+                  - "https://admin.foodsave.kz"         # admin web (опционально)
+                  - "http://localhost:*"                # dev
+                  # Адреса этого сервера из .env.prod (админка, партнёрская панель…), через запятую —
+                  # CorsConfiguration сам разбирает список в одном значении.
+                  - "${CORS_ALLOWED_ORIGINS:https://app.foodsave.kz}"
+                allowedMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+                allowedHeaders: ["*"]
+                exposedHeaders: [X-Request-Id, X-RateLimit-Remaining, X-RateLimit-Reset]
+                allowCredentials: true
+                maxAge: 3600
+
+          default-filters:
+            - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+            - AddRequestHeader=X-Gateway, foodsave-api-gateway
+            - AddResponseHeader=X-FoodSave-Version, 1.0
+            - name: RemoveRequestHeader
+              args:
+                name: Cookie                            # backend сервисы не используют cookies
+
+          # ── Routes (по порядку специфичности) ────────────────────
+          routes:
+            # ─── OpenAPI / Swagger UI via gateway ─────────────────
+            - id: docs-auth
+              uri: ${AUTH_URL:http://localhost:8081}
+              order: -100
+              predicates:
+                - Path=/docs/auth/**
+              filters:
+                - RewritePath=/docs/auth/(?<segment>.*), /$\{segment}
+            - id: docs-user
+              uri: ${USER_URL:http://localhost:8082}
+              order: -100
+              predicates:
+                - Path=/docs/user/**
+              filters:
+                - RewritePath=/docs/user/(?<segment>.*), /$\{segment}
+            - id: docs-partner
+              uri: ${PARTNER_URL:http://localhost:8083}
+              order: -100
+              predicates:
+                - Path=/docs/partner/**
+              filters:
+                - RewritePath=/docs/partner/(?<segment>.*), /$\{segment}
+            - id: docs-menu
+              uri: ${MENU_URL:http://localhost:8083}
+              order: -100
+              predicates:
+                - Path=/docs/menu/**
+              filters:
+                - RewritePath=/docs/menu/(?<segment>.*), /$\{segment}
+            - id: docs-pos
+              uri: ${POS_URL:http://localhost:8085}
+              order: -100
+              predicates:
+                - Path=/docs/pos/**
+              filters:
+                - RewritePath=/docs/pos/(?<segment>.*), /$\{segment}
+            - id: docs-box
+              uri: ${BOX_URL:http://localhost:8086}
+              order: -100
+              predicates:
+                - Path=/docs/box/**
+              filters:
+                - RewritePath=/docs/box/(?<segment>.*), /$\{segment}
+            - id: docs-order
+              uri: ${ORDER_URL:http://localhost:8087}
+              order: -100
+              predicates:
+                - Path=/docs/order/**
+              filters:
+                - RewritePath=/docs/order/(?<segment>.*), /$\{segment}
+            - id: docs-payment
+              uri: ${PAYMENT_URL:http://localhost:8088}
+              order: -100
+              predicates:
+                - Path=/docs/payment/**
+              filters:
+                - RewritePath=/docs/payment/(?<segment>.*), /$\{segment}
+            - id: docs-notification
+              uri: ${NOTIFICATION_URL:http://localhost:8089}
+              order: -100
+              predicates:
+                - Path=/docs/notification/**
+              filters:
+                - RewritePath=/docs/notification/(?<segment>.*), /$\{segment}
+            - id: docs-geo
+              uri: ${GEO_URL:http://localhost:8083}
+              order: -100
+              predicates:
+                - Path=/docs/geo/**
+              filters:
+                - RewritePath=/docs/geo/(?<segment>.*), /$\{segment}
+            - id: docs-review
+              uri: ${REVIEW_URL:http://localhost:8083}
+              order: -100
+              predicates:
+                - Path=/docs/review/**
+              filters:
+                - RewritePath=/docs/review/(?<segment>.*), /$\{segment}
+            - id: docs-loyalty
+              uri: ${LOYALTY_URL:http://localhost:8092}
+              order: -100
+              predicates:
+                - Path=/docs/loyalty/**
+              filters:
+                - RewritePath=/docs/loyalty/(?<segment>.*), /$\{segment}
+            - id: docs-analytics
+              uri: ${ANALYTICS_URL:http://localhost:8093}
+              order: -100
+              predicates:
+                - Path=/docs/analytics/**
+              filters:
+                - RewritePath=/docs/analytics/(?<segment>.*), /$\{segment}
+            - id: docs-commission
+              uri: ${COMMISSION_URL:http://localhost:8088}
+              order: -100
+              predicates:
+                - Path=/docs/commission/**
+              filters:
+                - RewritePath=/docs/commission/(?<segment>.*), /$\{segment}
+            - id: docs-file
+              uri: ${FILE_URL:http://localhost:8095}
+              order: -100
+              predicates:
+                - Path=/docs/file/**
+              filters:
+                - RewritePath=/docs/file/(?<segment>.*), /$\{segment}
+            - id: docs-advertising
+              uri: ${ADS_URL:http://localhost:8089}
+              order: -100
+              predicates:
+                - Path=/docs/advertising/**
+              filters:
+                - RewritePath=/docs/advertising/(?<segment>.*), /$\{segment}
+            - id: docs-cart
+              uri: ${CART_URL:http://localhost:8087}
+              order: -100
+              predicates:
+                - Path=/docs/cart/**
+              filters:
+                - RewritePath=/docs/cart/(?<segment>.*), /$\{segment}
+            - id: docs-support
+              uri: ${SUPPORT_URL:http://localhost:8098}
+              order: -100
+              predicates:
+                - Path=/docs/support/**
+              filters:
+                - RewritePath=/docs/support/(?<segment>.*), /$\{segment}
+            - id: docs-admin-platform
+              uri: ${ADMIN_PLATFORM_URL:http://localhost:8099}
+              order: -100
+              predicates:
+                - Path=/docs/admin-platform/**
+              filters:
+                - RewritePath=/docs/admin-platform/(?<segment>.*), /$\{segment}
+
+            # ─── NEW: specific overrides (order: -10 → выигрывают у общих) ───
+            # ─── «Поделиться»: страницы с превью для мессенджеров ─────────
+            # dev.foodsave.kz/b/{id} и /p/{id} — HTML с og-тегами, без логина.
+            - id: share-box-page
+              uri: ${BOX_URL:http://localhost:8086}
+              order: -30
+              predicates:
+                - Path=/b/{id}
+              filters:
+                - SetPath=/share/b/{id}
+            # Файлы привязки домена к приложению: iOS и Android берут их именно
+            # по этим путям, без редиректов. Отдаёт box-service.
+            - id: app-links
+              uri: ${BOX_URL:http://localhost:8086}
+              order: -30
+              predicates:
+                - Path=/.well-known/apple-app-site-association,/.well-known/assetlinks.json,/apple-app-site-association
+              filters:
+                - PrefixPath=/share
+            # Юридические документы как веб-страницы: dev.foodsave.kz/legal/privacy и т.д.
+            - id: legal-pages
+              uri: ${USER_URL:http://localhost:8082}
+              order: -30
+              predicates:
+                - Path=/legal/{slug}
+              filters:
+                - SetPath=/api/v1/legal/page/{slug}
+            # Смена пароля живёт в auth-service (PasswordController), а общий
+            # маршрут /api/v1/me/** уводит в user-service, где её нет — 404.
+            - id: auth-me-password
+              uri: ${AUTH_URL:http://localhost:8081}
+              order: -40
+              predicates:
+                - Path=/api/v1/me/password
+            # Удаление аккаунта — всегда через auth-service: он блокирует вход,
+            # отзывает доступ Apple и помечает профиль. Приложение может звать
+            # любой из старых адресов.
+            - id: account-delete
+              uri: ${AUTH_URL:http://localhost:8081}
+              order: -40
+              predicates:
+                - Path=/api/v1/me,/api/v1/users/me
+                - Method=DELETE
+              filters:
+                - SetPath=/api/v1/auth/account
+            - id: share-partner-page
+              uri: ${PARTNER_URL:http://localhost:8083}
+              order: -30
+              predicates:
+                - Path=/p/{id}
+              filters:
+                - SetPath=/share/p/{id}
+            - id: support-order-actions
+              uri: ${SUPPORT_URL:http://localhost:8098}
+              order: -10
+              predicates:
+                - Path=/api/v1/orders/*/dispute,/api/v1/orders/*/refund-request
+            - id: support-service
+              uri: ${SUPPORT_URL:http://localhost:8098}
+              order: -10
+              predicates:
+                - Path=/api/v1/support/**,/api/v1/partner/orders/*/support,/api/v1/partner/refund-requests,/api/v1/admin/refund-requests/**,/api/v1/admin/tickets/**,/api/v1/admin/support/**
+            - id: support-help-center
+              uri: ${USER_URL:http://localhost:8082}
+              order: -20
+              predicates:
+                - Path=/api/v1/support/help-center
+            - id: admin-platform-service
+              uri: ${ADMIN_PLATFORM_URL:http://localhost:8099}
+              order: -10
+              predicates:
+                - Path=/api/v1/admin/roles/**,/api/v1/admin/permissions,/api/v1/admin/permissions/**,/api/v1/admin/admin-users/**,/api/v1/admin/me/**,/api/v1/admin/moderation/**,/api/v1/admin/integrations/**,/api/v1/admin/automation/**,/api/v1/admin/fraud/**,/api/v1/admin/audit/**
+            - id: box-templates-schedule
+              uri: ${BOX_URL:http://localhost:8086}
+              order: -10
+              predicates:
+                - Path=/api/v1/box-templates/**,/api/v1/box-schedule-rules/**,/api/v1/box-schedule-runs/**
+            - id: payment-partner-finance
+              uri: ${PAYMENT_URL:http://localhost:8088}
+              order: -10
+              predicates:
+                - Path=/api/v1/partners/me/statement,/api/v1/partners/me/balance,/api/v1/partners/me/transactions,/api/v1/partners/me/commission,/api/v1/partners/me/commission/**,/api/v1/partners/me/payouts/**,/api/v1/partners/me/payout-account,/api/v1/me/cards/**,/api/v1/me/payment-methods/**,/api/v1/admin/reconciliation/**,/api/v1/admin/transactions/**,/api/v1/admin/commission-debts/**,/api/v1/admin/commission-debts,/api/v1/admin/partners/*/statement,/api/v1/admin/partners/*/commission/act,/api/v1/admin/partners/*/payout-account/**,/api/v1/admin/partners/*/commission/settlements
+            # Касса подключается из кабинета. Без отдельного маршрута путь
+            # съедает /api/v1/partners/** партнёр-сервиса и отдаёт 404.
+            # Админская касса заведения (/admin/partners/{id}/pos) — тоже сюда, раньше partner-service.
+            - id: pos-partner-credentials
+              uri: ${POS_URL:http://localhost:8085}
+              order: -10
+              predicates:
+                - Path=/api/v1/partners/me/pos/**,/api/v1/admin/partners/*/pos,/api/v1/admin/partners/*/pos/**
+            # Меню заведения из админки — menu-service. Иначе путь съедает
+            # /api/v1/admin/partners/** партнёр-сервиса.
+            - id: menu-admin-partner
+              uri: ${MENU_URL:http://localhost:8083}
+              order: -10
+              predicates:
+                - Path=/api/v1/admin/partners/*/menu/**
+
+            - id: analytics-events
+              uri: ${ANALYTICS_URL:http://localhost:8093}
+              order: -11
+              predicates:
+                - Path=/api/v1/events
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: '#{@ipKeyResolver}'
+                    redis-rate-limiter.replenishRate: 10
+                    redis-rate-limiter.burstCapacity: 40
+                    redis-rate-limiter.requestedTokens: 1
+            - id: analytics-bi-events
+              uri: ${ANALYTICS_URL:http://localhost:8093}
+              order: -10
+              predicates:
+                - Path=/api/v1/admin/bi/**,/api/v1/admin/partner-success/**,/api/v1/partners/me/analytics/**,/api/v1/admin/reports/**
+            - id: loyalty-admin-extra
+              uri: ${LOYALTY_URL:http://localhost:8092}
+              order: -10
+              predicates:
+                - Path=/api/v1/admin/bonus/**,/api/v1/admin/referral/**
+            - id: notification-admin-partner
+              uri: ${NOTIFICATION_URL:http://localhost:8089}
+              order: -10
+              predicates:
+                - Path=/api/v1/admin/notifications/**,/api/v1/admin/sms/**,/api/v1/partners/me/notification-settings
+            - id: notification-in-app-inbox
+              uri: ${NOTIFICATION_URL:http://localhost:8089}
+              order: -10
+              predicates:
+                - Path=/api/v1/me/notifications/**
+            - id: geo-admin
+              uri: ${GEO_URL:http://localhost:8083}
+              order: -10
+              predicates:
+                - Path=/api/v1/admin/geo/**
+            - id: partner-categories-admin
+              uri: ${PARTNER_URL:http://localhost:8083}
+              order: -10
+              predicates:
+                - Path=/api/v1/admin/categories/**
+            - id: advertising-stories
+              uri: ${ADS_URL:http://localhost:8089}
+              order: -10
+              predicates:
+                - Path=/api/v1/stories/**,/api/v1/partners/me/stories/**,/api/v1/admin/stories/**
+            - id: review-partner-reply
+              uri: ${REVIEW_URL:http://localhost:8083}
+              order: -10
+              predicates:
+                - Path=/api/v1/partners/me/reviews/**
+            - id: user-cms-admin
+              uri: ${USER_URL:http://localhost:8082}
+              order: -10
+              predicates:
+                - Path=/api/v1/public/content/**,/api/v1/legal/**,/api/v1/admin/content,/api/v1/admin/users/**,/api/v1/admin/users,/api/v1/admin/sessions,/api/v1/admin/sessions/**
+            - id: order-admin
+              uri: ${ORDER_URL:http://localhost:8087}
+              order: -10
+              predicates:
+                - Path=/api/v1/admin/orders/**,/api/v1/admin/orders,/api/v1/admin/customers/**
+            - id: auth-partner-owner-admin
+              uri: ${AUTH_URL:http://localhost:8081}
+              order: -10
+              predicates:
+                - Path=/api/v1/admin/partner-owners/**,/api/v1/admin/partner-owners
+            # «Войти как партнёр (только просмотр)»: токен владельца + журнал входов.
+            - id: auth-impersonation-admin
+              uri: ${AUTH_URL:http://localhost:8081}
+              order: -10
+              predicates:
+                - Path=/api/v1/admin/impersonation,/api/v1/admin/impersonation/**
+            - id: admin-platform-liveops
+              uri: ${ADMIN_PLATFORM_URL:http://localhost:8099}
+              order: -10
+              predicates:
+                - Path=/api/v1/admin/live-ops/**
+            - id: box-admin-schedule
+              uri: ${BOX_URL:http://localhost:8086}
+              order: -10
+              predicates:
+                - Path=/api/v1/admin/box-schedule-rules/**,/api/v1/admin/box-schedule-rules,/api/v1/admin/box-reports,/api/v1/admin/boxes,/api/v1/admin/boxes/**
+
+            # ─── PUBLIC (no auth) ────────────────────────────────
+            - id: auth-public
+              uri: ${AUTH_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/auth/otp/send,/api/v1/auth/otp/verify,/api/v1/auth/login,/api/v1/auth/token/refresh,/api/v1/auth/register,/api/v1/auth/register/resend,/api/v1/auth/register/verify,/api/v1/auth/password/reset/request,/api/v1/auth/password/reset/confirm
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: '#{@ipKeyResolver}'
+                    redis-rate-limiter.replenishRate: 1
+                    redis-rate-limiter.burstCapacity: 3
+                    redis-rate-limiter.requestedTokens: 1
+
+            - id: pos-webhooks
+              uri: ${POS_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/v1/pos/webhooks/**
+
+            # Возврат из Poster после установки приложения: открывается в браузере
+            # кассира, поэтому идёт без JWT.
+            - id: pos-poster-callback
+              uri: ${POS_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/v1/pos/poster/callback
+
+            # Приложение FoodSave внутри кассы Poster: JWT нет, подпись Poster
+            # проверяет сам pos-integration.
+            - id: pos-poster-app
+              uri: ${POS_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/v1/pos/poster/app/**
+
+            - id: payments-webhook
+              uri: ${PAYMENT_URL:http://localhost:8088}
+              predicates:
+                - Path=/api/v1/payments/webhook/**
+
+            - id: staff-invitation-accept
+              uri: ${PARTNER_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/staff/invitations/*/accept
+
+            # Приглашение в команду по ссылке из письма — без токена, поэтому лимит по IP:
+            # токен в ссылке не перебрать, а регистрацию не завалить запросами.
+            - id: staff-invitation-public-read
+              uri: ${PARTNER_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/staff/invitations/*
+                - Method=GET
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: '#{@ipKeyResolver}'
+                    redis-rate-limiter.replenishRate: 2
+                    redis-rate-limiter.burstCapacity: 20
+                    redis-rate-limiter.requestedTokens: 1
+
+            - id: staff-invitation-register
+              uri: ${PARTNER_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/staff/invitations/*/register
+                - Method=POST
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: '#{@ipKeyResolver}'
+                    redis-rate-limiter.replenishRate: 1
+                    redis-rate-limiter.burstCapacity: 5
+                    redis-rate-limiter.requestedTokens: 1
+
+            # ─── Public read-only (no JWT required для browse) ─────
+            - id: boxes-public-read
+              uri: ${BOX_URL:http://localhost:8086}
+              predicates:
+                - Method=GET
+                - Path=/api/v1/boxes/**
+
+            - id: partners-public-read
+              uri: ${PARTNER_URL:http://localhost:8083}
+              predicates:
+                - Method=GET
+                # Отзывы и рейтинг живут в review-service — здесь только профиль,
+                # иначе этот роут перехватывал их и отдавал 500 из partner-service.
+                - Path=/api/v1/partners/*
+
+            # ─── Authenticated routes (JWT required) ─────────────
+            - id: auth-authenticated
+              uri: ${AUTH_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/auth/**
+
+            - id: user-service
+              uri: ${USER_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/v1/users/**,/api/v1/me/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: '#{@userKeyResolver}'
+                    redis-rate-limiter.replenishRate: 100
+                    redis-rate-limiter.burstCapacity: 200
+
+            # Отзывы и рейтинг заведения — review-service. Объявлены ДО partner-service:
+            # его /api/v1/partners/** перехватывал эти пути и отдавал 401/500.
+            # /admin/partners/ratings — рейтинги списком для админки; иначе путь
+            # уходит в partner-service как /admin/partners/{id} и даёт 400.
+            - id: reviews-of-partner
+              uri: ${REVIEW_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/partners/*/reviews,/api/v1/partners/*/reviews/**,/api/v1/partners/*/rating,/api/v1/admin/partners/ratings
+
+            # Публичная заявка «Подключить заведение»: без токена, строгий лимит по IP
+            # (partner-service дополнительно держит 5 заявок в час с одного IP).
+            - id: partner-applications-public
+              uri: ${PARTNER_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/partners/applications
+                - Method=POST
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: '#{@ipKeyResolver}'
+                    redis-rate-limiter.replenishRate: 1
+                    redis-rate-limiter.burstCapacity: 3
+                    redis-rate-limiter.requestedTokens: 1
+
+            - id: partner-service
+              uri: ${PARTNER_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/partners/**,/api/v1/admin/partners/**,/api/v1/admin/partner-applications,/api/v1/admin/partner-applications/**,/api/v1/catalog/**,/api/v1/admin/catalog/**,/api/v1/staff/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: '#{@userKeyResolver}'
+                    redis-rate-limiter.replenishRate: 200
+                    redis-rate-limiter.burstCapacity: 1000
+
+            - id: file-service
+              uri: ${FILE_URL:http://localhost:8088}
+              predicates:
+                # /admin/files/** — закрытые документы заведений (договоры, акты).
+                - Path=/api/v1/files/**,/api/v1/admin/files/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: '#{@userKeyResolver}'
+                    redis-rate-limiter.replenishRate: 10
+                    redis-rate-limiter.burstCapacity: 30
+
+            - id: menu-service
+              uri: ${MENU_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/menu/**,/api/v1/menu/admin/**
+
+            - id: pos-integration
+              uri: ${POS_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/v1/pos/**
+
+            - id: box-service
+              uri: ${BOX_URL:http://localhost:8086}
+              predicates:
+                - Path=/api/v1/boxes/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: boxCB
+                    fallbackUri: forward:/fallback/box
+
+            - id: order-service
+              uri: ${ORDER_URL:http://localhost:8087}
+              predicates:
+                - Path=/api/v1/orders/**,/api/v1/partner/pickup/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: orderCB
+                    fallbackUri: forward:/fallback/orders
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: '#{@userKeyResolver}'
+                    redis-rate-limiter.replenishRate: 50
+                    redis-rate-limiter.burstCapacity: 100
+
+            - id: order-ws
+              uri: ${ORDER_WS_URL:ws://localhost:8087}
+              predicates:
+                - Path=/ws/orders/**
+
+            - id: payment-service
+              uri: ${PAYMENT_URL:http://localhost:8088}
+              predicates:
+                - Path=/api/v1/payments/**,/api/v1/admin/payouts/**,/api/v1/admin/partners/*/payout-account/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: paymentCB
+                    fallbackUri: forward:/fallback/payments
+
+            - id: notification-service
+              uri: ${NOTIFICATION_URL:http://localhost:8089}
+              predicates:
+                - Path=/api/v1/notifications/**
+
+            # Подсказки адреса и адрес по точке — публичные (карта в форме регистрации
+            # заведения открывается до входа). Upstream — Nominatim с политикой 1 запрос/с,
+            # поэтому строгий лимит по IP; partner-service сам кэширует ответы в Redis.
+            - id: geo-address-public
+              uri: ${GEO_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/geo/address/suggest,/api/v1/geo/address/reverse
+                - Method=GET
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: '#{@ipKeyResolver}'
+                    redis-rate-limiter.replenishRate: 2
+                    redis-rate-limiter.burstCapacity: 10
+                    redis-rate-limiter.requestedTokens: 1
+
+            - id: geo-service
+              uri: ${GEO_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/geo/**
+
+            - id: review-service
+              uri: ${REVIEW_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/reviews/**,/api/v1/partners/*/reviews/**,/api/v1/partners/*/rating,/api/v1/admin/reviews/**
+
+            - id: loyalty-service
+              uri: ${LOYALTY_URL:http://localhost:8092}
+              predicates:
+                - Path=/api/v1/loyalty/**,/api/v1/admin/promo/**
+
+            - id: analytics-service
+              uri: ${ANALYTICS_URL:http://localhost:8093}
+              predicates:
+                - Path=/api/v1/admin/analytics/**,/api/v1/admin/dashboard,/api/v1/admin/inbox/**,/api/v1/partners/me/analytics/**
+
+            - id: commission-service
+              uri: ${COMMISSION_URL:http://localhost:8088}
+              predicates:
+                - Path=/api/v1/admin/commissions/**
+
+            - id: advertising-service
+              uri: ${ADVERTISING_URL:http://localhost:8089}
+              predicates:
+                - Path=/api/v1/ads/**,/api/v1/admin/ads/**
+
+            - id: cart-service
+              uri: ${CART_URL:http://localhost:8087}
+              predicates:
+                - Path=/api/v1/cart/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: '#{@userKeyResolver}'
+                    redis-rate-limiter.replenishRate: 60
+                    redis-rate-limiter.burstCapacity: 120
+
+# ── Права кастомных ролей на /api/v1/admin/** ──────────────────────
+# AdminPermissionFilter: SUPER_ADMIN — без проверки; /api/v1/admin/me/** — всегда;
+# иначе ищем первую подходящую строку (метод + путь) и требуем право из admin-platform
+# (GET /api/v1/admin/me/permissions, кэш в Redis 60 с по jti). Нет строки — пускаем ADMIN,
+# как раньше, и один раз пишем WARN ADMIN_PERMISSION_UNMAPPED.
+# Порядок важен: частные пути выше общих. method: GET (и HEAD), POST, PUT, PATCH, DELETE, "*" — любой.
+# Ключи — PermissionCatalog.java в admin-platform-service.
+foodsave:
+  admin-permissions:
+    enabled: ${FOODSAVE_ADMIN_PERMISSIONS_ENABLED:true}
+    admin-platform-url: ${ADMIN_PLATFORM_URL:http://localhost:8099}
+    cache-ttl: 60s
+    timeout: 2s
+    rules:
+      # Администраторы и роли
+      - { method: "GET", pattern: "/api/v1/admin/roles/**", permission: access.view }
+      - { method: "*", pattern: "/api/v1/admin/roles/**", permission: access.manage }
+      - { method: "GET", pattern: "/api/v1/admin/permissions/**", permission: access.view }
+      - { method: "GET", pattern: "/api/v1/admin/admin-users/**", permission: access.view }
+      - { method: "*", pattern: "/api/v1/admin/admin-users/**", permission: access.manage }
+      # Заказы
+      - { method: "POST", pattern: "/api/v1/admin/orders/*/cancel", permission: order.cancel }
+      - { method: "GET", pattern: "/api/v1/admin/orders/**", permission: order.view }
+      - { method: "*", pattern: "/api/v1/admin/orders/**", permission: order.edit }
+      - { method: "GET", pattern: "/api/v1/admin/customers/**", permission: order.view }
+      # Возвраты
+      - { method: "POST", pattern: "/api/v1/admin/refund-requests/*/decision", permission: support.refund }
+      - { method: "POST", pattern: "/api/v1/admin/refund-requests/*/mark-refunded", permission: support.refund }
+      - { method: "GET", pattern: "/api/v1/admin/refund-requests/**", permission: refund.view }
+      - { method: "*", pattern: "/api/v1/admin/refund-requests/**", permission: refund.edit }
+      # Поддержка
+      - { method: "POST", pattern: "/api/v1/admin/tickets/*/refund", permission: support.refund }
+      - { method: "GET", pattern: "/api/v1/admin/tickets/**", permission: support.view }
+      - { method: "*", pattern: "/api/v1/admin/tickets/**", permission: support.tickets }
+      - { method: "GET", pattern: "/api/v1/admin/support/**", permission: support.view }
+      - { method: "*", pattern: "/api/v1/admin/support/**", permission: support.tickets }
+      # Покупатели
+      - { method: "POST", pattern: "/api/v1/admin/users/*/block", permission: user.manage }
+      - { method: "POST", pattern: "/api/v1/admin/users/*/unblock", permission: user.manage }
+      - { method: "POST", pattern: "/api/v1/admin/users/*/revoke-all-sessions", permission: session.terminate }
+      - { method: "GET", pattern: "/api/v1/admin/users/**", permission: user.view }
+      - { method: "*", pattern: "/api/v1/admin/users/*/crm/**", permission: user.edit }
+      - { method: "*", pattern: "/api/v1/admin/users/**", permission: user.manage }
+      - { method: "GET", pattern: "/api/v1/admin/sessions/**", permission: user.view }
+      - { method: "*", pattern: "/api/v1/admin/sessions/**", permission: session.terminate }
+      - { method: "GET", pattern: "/api/v1/admin/notifications/user/**", permission: user.view }
+      - { method: "*", pattern: "/api/v1/admin/notifications/user/**", permission: user.edit }
+      # Партнёры
+      - { method: "GET", pattern: "/api/v1/admin/partner-applications/**", permission: partner.view }
+      - { method: "*", pattern: "/api/v1/admin/partner-applications/**", permission: partner.moderate }
+      - { method: "*", pattern: "/api/v1/admin/partner-owners/**", permission: partner.edit }
+      - { method: "GET", pattern: "/api/v1/admin/impersonation/**", permission: partner.view }
+      - { method: "*", pattern: "/api/v1/admin/impersonation/**", permission: partner.impersonate }
+      - { method: "GET", pattern: "/api/v1/admin/partners/ratings", permission: partner.view }
+      - { method: "GET", pattern: "/api/v1/admin/partners/*/statement", permission: finance.view }
+      - { method: "GET", pattern: "/api/v1/admin/partners/*/commission/act", permission: finance.view }
+      - { method: "GET", pattern: "/api/v1/admin/partners/*/commission/settlements", permission: finance.view }
+      - { method: "GET", pattern: "/api/v1/admin/partners/*/payout-account/**", permission: payout.view }
+      - { method: "*", pattern: "/api/v1/admin/partners/*/payout-account/**", permission: payout.approve }
+      - { method: "PUT", pattern: "/api/v1/admin/partners/*/approve", permission: partner.moderate }
+      - { method: "PUT", pattern: "/api/v1/admin/partners/*/reject", permission: partner.moderate }
+      - { method: "PUT", pattern: "/api/v1/admin/partners/*/suspend", permission: partner.suspend }
+      - { method: "PUT", pattern: "/api/v1/admin/partners/*/resume", permission: partner.suspend }
+      - { method: "PUT", pattern: "/api/v1/admin/partners/*/owner", permission: partner.suspend }
+      - { method: "DELETE", pattern: "/api/v1/admin/partners/*/documents/**", permission: partner.suspend }
+      - { method: "DELETE", pattern: "/api/v1/admin/partners/*/pos", permission: partner.suspend }
+      - { method: "GET", pattern: "/api/v1/admin/partners/**", permission: partner.view }
+      - { method: "*", pattern: "/api/v1/admin/partners/**", permission: partner.edit }
+      - { method: "GET", pattern: "/api/v1/admin/partner-success/**", permission: analytics.view }
+      # Боксы
+      - { method: "GET", pattern: "/api/v1/admin/boxes/**", permission: box.view }
+      - { method: "DELETE", pattern: "/api/v1/admin/boxes/*", permission: box.delete }
+      - { method: "*", pattern: "/api/v1/admin/boxes/**", permission: box.edit }
+      - { method: "GET", pattern: "/api/v1/admin/box-schedule-rules/**", permission: box.view }
+      - { method: "*", pattern: "/api/v1/admin/box-schedule-rules/**", permission: box.edit }
+      - { method: "GET", pattern: "/api/v1/admin/box-reports/**", permission: box.view }
+      # Финансы
+      - { method: "GET", pattern: "/api/v1/admin/transactions/**", permission: finance.view }
+      - { method: "*", pattern: "/api/v1/admin/transactions/**", permission: finance.adjust }
+      - { method: "GET", pattern: "/api/v1/admin/reconciliation/**", permission: finance.view }
+      - { method: "*", pattern: "/api/v1/admin/reconciliation/**", permission: finance.reconcile }
+      - { method: "GET", pattern: "/api/v1/admin/commission-debts/**", permission: finance.view }
+      - { method: "*", pattern: "/api/v1/admin/commission-debts/**", permission: finance.adjust }
+      - { method: "GET", pattern: "/api/v1/admin/payouts/**", permission: payout.view }
+      - { method: "*", pattern: "/api/v1/admin/payouts/**", permission: payout.approve }
+      - { method: "GET", pattern: "/api/v1/admin/commissions/**", permission: commission.view }
+      - { method: "*", pattern: "/api/v1/admin/commissions/**", permission: commission.edit }
+      - { method: "GET", pattern: "/api/v1/admin/bi/**", permission: finance.view }
+      # Маркетинг
+      - { method: "GET", pattern: "/api/v1/admin/ads/**", permission: marketing.view }
+      - { method: "*", pattern: "/api/v1/admin/ads/**", permission: marketing.campaigns }
+      - { method: "GET", pattern: "/api/v1/admin/stories/**", permission: marketing.view }
+      - { method: "*", pattern: "/api/v1/admin/stories/**", permission: marketing.campaigns }
+      - { method: "POST", pattern: "/api/v1/admin/notifications/broadcasts", permission: marketing.broadcast }
+      - { method: "GET", pattern: "/api/v1/admin/notifications/broadcasts/**", permission: marketing.view }
+      - { method: "*", pattern: "/api/v1/admin/notifications/broadcasts/**", permission: marketing.campaigns }
+      - { method: "*", pattern: "/api/v1/admin/sms/**", permission: marketing.broadcast }
+      - { method: "POST", pattern: "/api/v1/admin/bonus/adjust", permission: bonus.adjust }
+      - { method: "GET", pattern: "/api/v1/admin/bonus/**", permission: loyalty.view }
+      - { method: "*", pattern: "/api/v1/admin/bonus/**", permission: loyalty.manage }
+      - { method: "GET", pattern: "/api/v1/admin/promo/**", permission: loyalty.view }
+      - { method: "*", pattern: "/api/v1/admin/promo/**", permission: loyalty.manage }
+      - { method: "GET", pattern: "/api/v1/admin/referral/**", permission: loyalty.view }
+      - { method: "*", pattern: "/api/v1/admin/referral/**", permission: loyalty.manage }
+      - { method: "GET", pattern: "/api/v1/admin/content/**", permission: content.view }
+      - { method: "*", pattern: "/api/v1/admin/content/**", permission: content.edit }
+      # Аналитика
+      - { method: "GET", pattern: "/api/v1/admin/analytics/**", permission: analytics.view }
+      - { method: "GET", pattern: "/api/v1/admin/notifications/installs/**", permission: analytics.view }
+      - { method: "GET", pattern: "/api/v1/admin/reports/**", permission: analytics.view }
+      - { method: "*", pattern: "/api/v1/admin/reports/**", permission: analytics.reports }
+      - { method: "GET", pattern: "/api/v1/admin/dashboard", permission: dashboard.view }
+      - { method: "GET", pattern: "/api/v1/admin/inbox/**", permission: dashboard.view }
+      - { method: "*", pattern: "/api/v1/admin/inbox/**", permission: inbox.action }
+      - { method: "GET", pattern: "/api/v1/admin/live-ops/**", permission: dashboard.view }
+      # Фрод
+      - { method: "PUT", pattern: "/api/v1/admin/fraud/thresholds", permission: fraud.configure }
+      - { method: "GET", pattern: "/api/v1/admin/fraud/**", permission: fraud.view }
+      - { method: "*", pattern: "/api/v1/admin/fraud/**", permission: fraud.manage }
+      # Модерация
+      - { method: "GET", pattern: "/api/v1/admin/moderation/**", permission: moderation.view }
+      - { method: "*", pattern: "/api/v1/admin/moderation/**", permission: moderation.edit }
+      - { method: "GET", pattern: "/api/v1/admin/reviews/**", permission: review.view }
+      - { method: "DELETE", pattern: "/api/v1/admin/reviews/*", permission: review.delete }
+      - { method: "*", pattern: "/api/v1/admin/reviews/**", permission: review.edit }
+      # Настройки
+      - { method: "POST", pattern: "/api/v1/admin/geo/cities/*/pause", permission: geo.pause }
+      - { method: "POST", pattern: "/api/v1/admin/geo/cities/*/resume", permission: geo.pause }
+      - { method: "GET", pattern: "/api/v1/admin/geo/**", permission: geo.view }
+      - { method: "*", pattern: "/api/v1/admin/geo/**", permission: geo.edit }
+      - { method: "GET", pattern: "/api/v1/admin/categories/**", permission: catalog.view }
+      - { method: "*", pattern: "/api/v1/admin/categories/**", permission: catalog.edit }
+      - { method: "GET", pattern: "/api/v1/admin/catalog/**", permission: catalog.view }
+      - { method: "*", pattern: "/api/v1/admin/catalog/**", permission: catalog.edit }
+      - { method: "GET", pattern: "/api/v1/admin/notifications/**", permission: notification.view }
+      - { method: "*", pattern: "/api/v1/admin/notifications/**", permission: notification.edit }
+      - { method: "GET", pattern: "/api/v1/admin/integrations/**", permission: integration.view }
+      - { method: "*", pattern: "/api/v1/admin/integrations/**", permission: integration.edit }
+      - { method: "GET", pattern: "/api/v1/admin/automation/**", permission: automation.view }
+      - { method: "*", pattern: "/api/v1/admin/automation/**", permission: automation.manage }
+      - { method: "GET", pattern: "/api/v1/admin/audit/**", permission: audit.view }
+      # Файлы (договоры заведений в закрытом хранилище)
+      - { method: "GET", pattern: "/api/v1/admin/files/**", permission: partner.view }
+      - { method: "*", pattern: "/api/v1/admin/files/**", permission: partner.edit }
+
+# ── Resilience4j circuit breakers ──────────────────────────────────
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        slidingWindowSize: 20
+        failureRateThreshold: 50
+        waitDurationInOpenState: 30s
+        permittedNumberOfCallsInHalfOpenState: 5
+        slowCallRateThreshold: 60
+        slowCallDurationThreshold: 5s
+    instances:
+      orderCB:   { baseConfig: default }
+      paymentCB: { baseConfig: default, waitDurationInOpenState: 60s }
+      boxCB:     { baseConfig: default }
+  timelimiter:
+    configs:
+      default:
+        timeoutDuration: 10s
+        cancelRunningFuture: true
+
+# ── Observability ──────────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics,gateway
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when-authorized
+  metrics:
+    tags:
+      application: api-gateway
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO
+    reactor.netty.http.client: INFO

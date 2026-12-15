@@ -1,0 +1,32 @@
+.git
+.gradle
+.idea
+.vscode
+**/build
+**/.gradle
+**/out
+**/bin
+**/target
+**/*.iml
+
+# Локальные артефакты
+infra/terraform/.terraform
+infra/terraform/**/.terraform.lock.hcl
+.planning
+.claude
+.env*
+*.log
+
+# Документы — не нужны в образе
+01_ARCHITECTURE_AND_SERVICES.md
+02_PHASES_AND_SPRINTS.md
+03_SECURITY_AND_STANDARDS.md
+HELP.md
+docs
+
+# Тесты
+**/src/test
+
+# OS metadata
+.DS_Store
+Thumbs.db

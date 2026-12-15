@@ -1,0 +1,8 @@
+databaseChangeLog:
+  - includeAll:
+      path: changes/
+      relativeToChangelogFile: true
+  # Реклама и сторис (бывший advertising-service): своя схема advertising в этой же базе.
+  - includeAll:
+      path: advertising/
+      relativeToChangelogFile: true

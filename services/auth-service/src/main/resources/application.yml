@@ -1,0 +1,79 @@
+server:
+  port: 8081
+  shutdown: graceful
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  application:
+    name: auth-service
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: foodsave_dev
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/foodsave
+          jwk-set-uri: http://localhost:8180/realms/foodsave/protocol/openid-connect/certs
+
+foodsave:
+  grpc:
+    server:
+      enabled: true
+      port: 9081
+    client:
+      user: ${USER_GRPC:localhost:9082}
+      # Владелец заведения для «Войти как партнёр» (partners.keycloak_user_id).
+      partner: ${PARTNER_GRPC:localhost:9083}
+  auth:
+    keycloak:
+      server-url: http://localhost:8180
+      realm: foodsave
+      admin-client-id: foodsave-backend
+      admin-client-secret: foodsave-backend-dev-secret
+      mobile-client-id: foodsave-mobile
+      web-client-id: foodsave-web
+      web-client-secret: foodsave-web-dev-secret
+    otp:
+      length: 6
+      # Письмо — не SMS: человеку надо открыть почту, найти письмо (иногда
+      # в спаме) и перепечатать код. На пяти минутах он просто не успевал,
+      # и живой код протухал прямо перед вводом.
+      ttl: 15m
+      max-attempts-per-window: 5
+      rate-limit-window: 15m
+    mobizon:
+      api-key: ${MOBIZON_API_KEY:dev-key}
+      api-url: https://api.mobizon.kz
+    social:
+      google:
+        issuer: https://accounts.google.com
+        jwk-set-uri: https://www.googleapis.com/oauth2/v3/certs
+        # OAuth client_id'ы (Android / iOS / Web) — id_token.aud должен совпасть
+        audiences: ${GOOGLE_OAUTH_AUDIENCES:foodsave-dev.apps.googleusercontent.com}
+      apple:
+        issuer: https://appleid.apple.com
+        jwk-set-uri: https://appleid.apple.com/auth/keys
+        # Bundle ID нативного приложения и/или Services ID для web
+        audiences: ${APPLE_OAUTH_AUDIENCES:com.foodsave.kz}
+      apple-key:
+        # Ключ Sign in with Apple из Apple Developer → Keys. Файл монтируется в
+        # контейнер; без него вход работает, но доступ при удалении не отзывается.
+        team-id: ${APPLE_TEAM_ID:}
+        key-id: ${APPLE_KEY_ID:}
+        private-key-path: ${APPLE_PRIVATE_KEY_PATH:}
+  email:
+    resend:
+      api-key: ${RESEND_API_KEY:}
+      sender-name: ${RESEND_FROM_NAME:FoodSave}
+      sender-email: ${RESEND_FROM_EMAIL:no-reply@foodsave.kz}
+      dry-run: ${EMAIL_DRY_RUN:true}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics

@@ -1,0 +1,24 @@
+apiVersion: 1
+
+# Авто-провижининг datasource'ов: Prometheus (метрики) + Loki (логи).
+# Loki связан с Prometheus через traceId → derived field (clickable trace links).
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    jsonData:
+      timeInterval: 15s
+
+  - name: Loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    jsonData:
+      maxLines: 1000
+      derivedFields:
+        - name: TraceID
+          matcherRegex: '"traceId":"(\w+)"'
+          url: '$${__value.raw}'
+          datasourceUid: jaeger

@@ -1,0 +1,53 @@
+plugins {
+    id 'com.google.protobuf'
+}
+
+dependencies {
+    api project(':shared:shared-domain')
+    api 'io.grpc:grpc-stub'
+    api 'io.grpc:grpc-protobuf'
+    api 'io.grpc:grpc-netty-shaded'
+    api 'io.grpc:grpc-services'
+    api "com.google.protobuf:protobuf-java:${protobufVersion}"
+    api 'org.slf4j:slf4j-api'
+
+    // Spring Boot integration for autoconfigured gRPC server runner
+    api 'org.springframework.boot:spring-boot-autoconfigure'
+    implementation 'jakarta.annotation:jakarta.annotation-api'
+    implementation 'org.springframework.security:spring-security-core'
+    implementation 'org.springframework.security:spring-security-oauth2-resource-server'
+    implementation 'org.springframework.security:spring-security-oauth2-jose'
+
+    compileOnly 'org.apache.tomcat:annotations-api:6.0.53'
+}
+
+protobuf {
+    protoc { artifact = "com.google.protobuf:protoc:${protobufVersion}" }
+    plugins {
+        grpc { artifact = "io.grpc:protoc-gen-grpc-java:${grpcVersion}" }
+    }
+    generateProtoTasks {
+        all().each { task ->
+            task.plugins { grpc { } }
+        }
+    }
+}
+
+sourceSets {
+    main {
+        java {
+            srcDirs += [
+                "${protobuf.generatedFilesBaseDir}/main/java",
+                "${protobuf.generatedFilesBaseDir}/main/grpc"
+            ]
+        }
+    }
+}
+
+// Gradle 9 enforces explicit task dependencies. The protobuf plugin (0.9.4) does
+// not auto-wire generateProto as an input of compileJava when generated dirs are
+// added to srcDirs manually above, so compileJava could run before the stubs
+// exist (empty jar → "package kz.foodsave.proto.* does not exist"). Wire it.
+tasks.named("compileJava") {
+    dependsOn tasks.named("generateProto")
+}

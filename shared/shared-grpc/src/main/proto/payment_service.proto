@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+package foodsave.v1.payment;
+
+option java_multiple_files = true;
+option java_package = "kz.foodsave.proto.payment";
+
+service PaymentService {
+  rpc InitiatePayment(InitiateRequest) returns (PaymentResponse);
+  rpc GetPayment(GetPaymentRequest) returns (PaymentResponse);
+  rpc ProcessRefund(RefundRequest) returns (RefundResponse);
+  // Наличный заказ ошибочно закрыли как невыданный, а его забрали: платёж снова SUCCESS,
+  // снятая комиссия возвращается в долг заведения. Только для CASH в статусе REFUNDED.
+  rpc ReinstateCashPayment(ReinstateRequest) returns (RefundResponse);
+}
+
+message InitiateRequest {
+  string order_id = 1;
+  int64 amount_cents = 2;
+  string customer_id = 3;
+  // Заполняются order-service при внутреннем вызове; для старых клиентов пустые.
+  string partner_id = 4;
+  string customer_email = 5;
+  string customer_ip = 6;
+  // «Запомнить карту» с экрана оплаты: у FreedomPay токен карты выдаётся
+  // только вместе с платежом, поэтому просить его надо заранее.
+  bool save_card = 7;
+  // Способ оплаты: CARD, SAVED_CARD, GOOGLE_PAY, APPLE_PAY, CASH
+  string payment_method = 8;
+}
+
+message GetPaymentRequest { string id = 1; }
+
+message RefundRequest {
+  string payment_id = 1;
+  int64 amount_cents = 2;
+  string reason = 3;
+}
+
+message PaymentResponse {
+  string id = 1;
+  string order_id = 2;
+  int64 amount_cents = 3;
+  string status = 4;
+  string payment_url = 5;
+  string gateway_payment_id = 6;
+}
+
+message RefundResponse { bool success = 1; string refund_id = 2; }
+message ReinstateRequest { string payment_id = 1; string reason = 2; }

@@ -1,0 +1,109 @@
+server:
+  port: 8088
+  shutdown: graceful
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  application:
+    name: payment-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/foodsave_payments
+    username: foodsave
+    password: foodsave_dev
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: payments
+        jdbc:
+          time_zone: UTC
+        format_sql: false
+    open-in-view: false
+  liquibase:
+    change-log: classpath:/db/changelog/db.changelog-master.yaml
+    default-schema: payments
+    liquibase-schema: payments
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: foodsave
+    password: foodsave_dev
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: foodsave_dev
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/foodsave
+          jwk-set-uri: http://localhost:8180/realms/foodsave/protocol/openid-connect/certs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+foodsave:
+  grpc:
+    server:
+      enabled: true
+      port: 9088
+    client:
+      order:      ${ORDER_GRPC:localhost:9087}
+      commission: ${COMMISSION_GRPC:localhost:9088}  # тот же процесс
+      partner:    ${PARTNER_GRPC:localhost:9083}
+  payment:
+    # Non-cash methods remain implemented but are disabled until the acquiring
+    # rollout is approved. Set PAYMENT_CASH_ONLY=false only with real merchant keys.
+    cash-only: ${PAYMENT_CASH_ONLY:true}
+    # Сколько покупателю даётся на оплату. Уходит провайдеру как pg_lifetime,
+    # поэтому обязано совпадать с ORDER_PAYMENT_TTL у order-service: иначе
+    # заплатить можно будет по заказу, который мы уже отменили.
+    window: ${ORDER_PAYMENT_TTL:15m}
+    reconcile:
+      # Опрос статуса у провайдера для платежей без вебхука.
+      interval: 60s
+      min-age: 90s      # не дёргаем, пока человек ещё вводит карту
+      max-age: 24h      # брошенные попытки не опрашиваем вечно
+    hold-days: 3                           # T+3 hold для partner_ledger CREDIT
+    provider: ${PAYMENT_PROVIDER:freedompay}   # freedompay | paylink
+    currency: KZT
+    return-url-base:       ${PAYMENT_RETURN_BASE:https://app.foodsave.kz/payment/return}
+    notification-url-base: ${PAYMENT_WEBHOOK_BASE:https://api.foodsave.kz/api/v1/payments/webhook}
+    freedompay:
+      base-url:    ${FREEDOMPAY_BASE_URL:https://api.freedompay.kz}
+      merchant-id: ${FREEDOMPAY_MERCHANT_ID:}
+      secret-key:  ${FREEDOMPAY_SECRET_KEY:}
+      # Срок жизни профиля карты, месяцев. Провайдер принимает 1..12.
+      recurring-lifetime-months: ${FREEDOMPAY_RECURRING_MONTHS:12}
+      test-mode:   ${FREEDOMPAY_TEST_MODE:true}
+      platform-tax-id: ${FREEDOMPAY_PLATFORM_TAX_ID:000000000000}   # БИН FoodSave
+      # последний сегмент notification-url-base — входит в подпись pg_sig callback'а
+      result-script-name: ${FREEDOMPAY_RESULT_SCRIPT:freedompay}
+    paylink:
+      base-url:   ${PAYLINK_BASE_URL:https://gateway.paylink.kz}
+      shop-id:    ${PAYLINK_SHOP_ID:}
+      secret-key: ${PAYLINK_SECRET_KEY:}
+      public-key: ${PAYLINK_PUBLIC_KEY:}    # для верификации webhook RSA-SHA256
+      test-mode:  ${PAYLINK_TEST_MODE:true}
+      platform-tax-id:       ${PAYLINK_PLATFORM_TAX_ID:000000000000}    # БИН FoodSave
+  payouts:
+    min-amount-kzt:   5000
+    bank-fee-kzt:     250
+    large-threshold-kzt: 500000            # выше — требуется SUPER_ADMIN + step-up
+
+logging:
+  level:
+    kz.foodsave: DEBUG

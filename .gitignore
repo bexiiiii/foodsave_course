@@ -1,0 +1,68 @@
+HELP.md
+.gradle
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+
+### VS Code ###
+.vscode/
+
+### FoodSave local data ###
+.env
+.env.local
+# Боевые настройки и ключи живут только на сервере: в репозитории им не место.
+.env.prod
+.env.prod.bak-*
+secrets/
+*.p8
+local-data/
+keycloak-data/
+postgres-data/
+minio-data/
+rabbitmq-data/
+generated/
+src/main/generated/
+.DS_Store
+
+### Not part of backend code repo ###
+
+docs.json
+mint.json
+/01_ARCHITECTURE_AND_SERVICES.md
+/02_PHASES_AND_SPRINTS.md
+/03_SECURITY_AND_STANDARDS.md
+/.claude/
+
+# Mintlify-доку не пушим в backend-репу, КРОМЕ диаграмм,
+# на которые ссылается README / md_files.
+/docs/*
+!/docs/images/
+
+# nginx-конфиг прода, собранный из шаблона
+infra/nginx/conf.d-site/
+
+# course documents
+!/docs/pa1/
+!/docs/ai-log.md

@@ -1,0 +1,46 @@
+# Dev окружение — минимальные ресурсы, 1 реплика, dev URLs
+# Применение: helm upgrade --install foodsave ./umbrella -f umbrella/values/dev.yaml -n foodsave-dev
+
+# Глобальные переопределения через паттерн yaml-anchors не поддерживаются Helm umbrella,
+# поэтому повторяем минимальные блоки для каждого сервиса.
+# Альтернатива в M3: kustomize-overlay over Helm output.
+
+_dev_common: &dev_common
+  replicaCount: 1
+  autoscaling: { enabled: false }
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits:   { cpu: 500m, memory: 512Mi }
+  pdb: { enabled: false }
+  config:
+    springProfile: dev
+    keycloakIssuerUri: http://keycloak-dev:8080/realms/foodsave
+    rabbitmqHost: rabbitmq
+    redisHost: redis-master
+  vault:
+    enabled: true
+  ingress:
+    enabled: false
+  serviceMonitor: { enabled: false }
+
+api-gateway:          { <<: *dev_common, ingress: { enabled: true, host: dev-api.foodsave.kz, path: /, tls: { enabled: true, secretName: foodsave-dev-api-tls } } }
+auth-service:         *dev_common
+user-service:         *dev_common
+partner-service:      *dev_common
+file-service:         *dev_common
+menu-service:         *dev_common
+pos-integration-service:
+  <<: *dev_common
+  ingress: { enabled: true, host: dev-api.foodsave.kz, path: /api/v1/pos/webhooks, pathType: Prefix, tls: { enabled: true, secretName: foodsave-dev-api-tls } }
+box-service:          *dev_common
+geo-service:          *dev_common
+order-service:        *dev_common
+payment-service:
+  <<: *dev_common
+  ingress: { enabled: true, host: dev-api.foodsave.kz, path: /api/v1/payments/webhook, pathType: Prefix, tls: { enabled: true, secretName: foodsave-dev-api-tls } }
+notification-service: *dev_common
+commission-service:   *dev_common
+review-service:       *dev_common
+loyalty-service:      *dev_common
+analytics-service:    *dev_common
+advertising-service:  *dev_common

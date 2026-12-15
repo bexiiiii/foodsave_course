@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package foodsave.v1.notification;
+
+option java_multiple_files = true;
+option java_package = "kz.foodsave.proto.notification";
+
+service NotificationService {
+  rpc SendNotification(SendRequest) returns (SendResult);
+  rpc SendBulkPush(BulkPushRequest) returns (BulkSendResult);
+}
+
+enum NotificationChannel {
+  CHANNEL_UNSPECIFIED = 0;
+  PUSH = 1;
+  SMS = 2;
+  EMAIL = 3;
+}
+
+message SendRequest {
+  NotificationChannel channel = 1;
+  string user_id = 2;
+  string template_id = 3;
+  map<string, string> params = 4;
+  string locale = 5;
+}
+
+message SendResult { bool success = 1; string message_id = 2; string error = 3; }
+
+message BulkPushRequest {
+  repeated string user_ids = 1;
+  string title = 2;
+  string body = 3;
+  string locale = 4;
+  string deep_link = 5;
+}
+
+message BulkSendResult { int32 sent = 1; int32 failed = 2; }

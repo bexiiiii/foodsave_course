@@ -1,0 +1,185 @@
+{
+  "vhosts": [
+    {
+      "name": "/"
+    }
+  ],
+  "permissions": [
+    {
+      "user": "foodsave",
+      "vhost": "/",
+      "configure": ".*",
+      "write": ".*",
+      "read": ".*"
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "order.events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false
+    },
+    {
+      "name": "partner.events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false
+    },
+    {
+      "name": "notification.events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false
+    },
+    {
+      "name": "ad.events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false
+    },
+    {
+      "name": "payment.events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false
+    },
+    {
+      "name": "dlx.foodsave",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false
+    }
+  ],
+  "queues": [
+    {
+      "name": "order.created",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-dead-letter-exchange": "dlx.foodsave",
+        "x-message-ttl": 86400000
+      }
+    },
+    {
+      "name": "order.completed",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-dead-letter-exchange": "dlx.foodsave",
+        "x-message-ttl": 86400000
+      }
+    },
+    {
+      "name": "order.cancelled",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-dead-letter-exchange": "dlx.foodsave",
+        "x-message-ttl": 86400000
+      }
+    },
+    {
+      "name": "partner.approved",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-dead-letter-exchange": "dlx.foodsave",
+        "x-message-ttl": 86400000
+      }
+    },
+    {
+      "name": "payment.failed",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-dead-letter-exchange": "dlx.foodsave",
+        "x-message-ttl": 86400000
+      }
+    },
+    {
+      "name": "ad.impression.track",
+      "vhost": "/",
+      "durable": true,
+      "arguments": {
+        "x-dead-letter-exchange": "dlx.foodsave",
+        "x-message-ttl": 86400000
+      }
+    },
+    {
+      "name": "dlx.queue",
+      "vhost": "/",
+      "durable": true
+    }
+  ],
+  "bindings": [
+    {
+      "source": "order.events",
+      "vhost": "/",
+      "destination": "order.created",
+      "destination_type": "queue",
+      "routing_key": "order.created"
+    },
+    {
+      "source": "order.events",
+      "vhost": "/",
+      "destination": "order.completed",
+      "destination_type": "queue",
+      "routing_key": "order.completed"
+    },
+    {
+      "source": "order.events",
+      "vhost": "/",
+      "destination": "order.cancelled",
+      "destination_type": "queue",
+      "routing_key": "order.cancelled"
+    },
+    {
+      "source": "partner.events",
+      "vhost": "/",
+      "destination": "partner.approved",
+      "destination_type": "queue",
+      "routing_key": "partner.approved"
+    },
+    {
+      "source": "payment.events",
+      "vhost": "/",
+      "destination": "payment.failed",
+      "destination_type": "queue",
+      "routing_key": "payment.failed"
+    },
+    {
+      "source": "ad.events",
+      "vhost": "/",
+      "destination": "ad.impression.track",
+      "destination_type": "queue",
+      "routing_key": "ad.impression.#"
+    },
+    {
+      "source": "dlx.foodsave",
+      "vhost": "/",
+      "destination": "dlx.queue",
+      "destination_type": "queue",
+      "routing_key": "#"
+    }
+  ],
+  "policies": [
+    {
+      "vhost": "/",
+      "name": "dlx-retention",
+      "pattern": "^dlx\\.queue$",
+      "apply-to": "queues",
+      "definition": {
+        "message-ttl": 604800000,
+        "max-length": 10000
+      },
+      "priority": 0
+    }
+  ]
+}

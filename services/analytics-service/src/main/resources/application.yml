@@ -1,0 +1,91 @@
+server:
+  port: 8093
+  shutdown: graceful
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  application:
+    name: analytics-service
+  datasource:
+    # primary — для Liquibase + writes из RabbitMQ listener'ов (вставка фактов)
+    url: jdbc:postgresql://localhost:5432/foodsave_analytics
+    username: foodsave
+    password: foodsave_dev
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: analytics
+        jdbc:
+          time_zone: UTC
+        format_sql: false
+    open-in-view: false
+  liquibase:
+    change-log: classpath:/db/changelog/db.changelog-master.yaml
+    default-schema: analytics
+    liquibase-schema: analytics
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: foodsave
+    password: foodsave_dev
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: foodsave_dev
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/foodsave
+          jwk-set-uri: http://localhost:8180/realms/foodsave/protocol/openid-connect/certs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+foodsave:
+  grpc:
+    server:
+      enabled: true
+      port: 9093
+    client:
+      # Названия заведений для ежедневного отчёта (топ по GMV, проблемные).
+      partner: ${PARTNER_GRPC:localhost:9083}
+  reports:
+    daily:
+      # Ежедневный отчёт команде за вчера; «-» выключает расписание.
+      cron: ${DAILY_REPORT_CRON:0 0 9 * * *}
+      dashboard-url: ${DAILY_REPORT_DASHBOARD_URL:https://admin.foodsave.kz}
+      # Заведения с таким числом отмен+неявок за день попадают в «Требует внимания».
+      problem-threshold: ${DAILY_REPORT_PROBLEM_THRESHOLD:3}
+      # Те же переменные читает notification-service (он и доставляет). Обе пустые — джоб молчит.
+      telegram-chat-ids: ${DAILY_REPORT_TELEGRAM_CHAT_IDS:}
+      emails: ${DAILY_REPORT_EMAILS:}
+  analytics:
+    # Read replica (см. docker-compose: foodsave-postgres-replica на 5433).
+    # Применяется для тяжёлых SELECT в admin dashboard и /partners/me/analytics
+    # через явный AbstractRoutingDataSource (M3, after Phase 3.1 hardening).
+    read-replica:
+      url: jdbc:postgresql://localhost:5433/foodsave_analytics
+      username: foodsave
+      password: foodsave_dev
+  posthog:
+    project-token: ${POSTHOG_PROJECT_API_KEY:}
+    host: ${POSTHOG_HOST:https://us.i.posthog.com}
+
+logging:
+  level:
+    kz.foodsave: DEBUG

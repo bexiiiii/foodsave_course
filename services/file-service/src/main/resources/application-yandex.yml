@@ -1,0 +1,26 @@
+# Профиль file-service для Yandex Object Storage (S3-совместимое).
+# Активация:  SPRING_PROFILES_ACTIVE=yandex
+# Секреты — ТОЛЬКО через env / Vault, в репозиторий не коммитим.
+#
+# Подготовка в Yandex Cloud:
+#   1. Создать сервисный аккаунт, выдать роль storage.editor.
+#   2. Сгенерировать статический ключ доступа (Access Key + Secret Key).
+#   3. Создать бакеты в консоли (имена глобально уникальны) с префиксом, напр.:
+#        foodsave-prod-partner-images, -box-images, -user-avatars, -ad-banners
+#   4. Для публичных URL — выставить бакетам ACL public-read
+#      (иначе раздавать через presigned-URL — отдельный заход).
+#   5. Бакет <префикс>partner-documents — БЕЗ публичного доступа (договоры и акты).
+#      Ссылки на него — presigned URL на 5 минут (presign-direct: true ниже).
+
+foodsave:
+  files:
+    minio:
+      endpoint:        https://storage.yandexcloud.net
+      region:          ru-central1
+      access-key:      ${YC_S3_ACCESS_KEY}
+      secret-key:      ${YC_S3_SECRET_KEY}
+      public-base-url: https://storage.yandexcloud.net
+      auto-create-buckets: false
+      bucket-prefix:   ${YC_S3_BUCKET_PREFIX:foodsave-prod-}
+    documents:
+      presign-direct: ${FILES_DOCUMENTS_PRESIGN_DIRECT:true}

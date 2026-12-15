@@ -1,0 +1,74 @@
+server:
+  port: 8095
+  shutdown: graceful
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  application:
+    name: file-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/foodsave_files
+    username: foodsave
+    password: foodsave_dev
+    hikari:
+      maximum-pool-size: 10
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: files
+        jdbc:
+          time_zone: UTC
+    open-in-view: false
+  liquibase:
+    change-log: classpath:/db/changelog/db.changelog-master.yaml
+    default-schema: files
+    liquibase-schema: files
+  servlet:
+    multipart:
+      max-file-size: 20MB             # документы заведений — до 20 МБ (картинки ограничены ниже)
+      max-request-size: 22MB
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/foodsave
+
+foodsave:
+  files:
+    minio:
+      endpoint: http://localhost:9000
+      access-key: minioadmin
+      secret-key: minioadmin
+      public-base-url: http://localhost:9000
+    max-bytes: 52428800               # 50 MB; UGC clips are capped by the client at 60 sec
+    allowed-content-types: image/jpeg,image/png,image/webp,video/mp4
+    thumbnail-size: 400
+    buckets:
+      - partner-images
+      - box-images
+      - user-avatars
+      - ad-banners
+      - support
+      - reviews
+      - ugc-videos
+      # partner-documents сюда НЕ добавлять: этот список — публичные бакеты.
+    # Закрытый бакет договоров и актов. Без публичной политики; скачивание — только
+    # по ссылке на 5 минут из GET /api/v1/admin/files/documents/url.
+    documents:
+      bucket: partner-documents
+      max-bytes: 20971520             # 20 MB
+      link-ttl-seconds: 300
+      # true — presigned URL самого S3 (endpoint должен открываться из браузера, напр. Yandex).
+      # false — подписанная ссылка на /api/v1/files/private/documents/{key} (MinIO во внутренней сети).
+      presign-direct: ${FILES_DOCUMENTS_PRESIGN_DIRECT:false}
+      signing-key: ${FILES_DOCUMENTS_SIGNING_KEY:}
+      download-base-url: ${FILES_DOCUMENTS_DOWNLOAD_BASE_URL:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus

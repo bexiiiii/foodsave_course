@@ -1,0 +1,129 @@
+syntax = "proto3";
+
+package foodsave.v1.order;
+
+option java_multiple_files = true;
+option java_package = "kz.foodsave.proto.order";
+option java_outer_classname = "OrderServiceProto";
+
+import "google/protobuf/timestamp.proto";
+
+service OrderService {
+  rpc CreateOrder(CreateOrderRequest) returns (OrderResponse);
+  rpc GetOrder(GetOrderRequest) returns (OrderResponse);
+  rpc UpdateOrderStatus(UpdateOrderStatusRequest) returns (OrderResponse);
+  rpc GetOrdersByPartner(GetOrdersByPartnerRequest) returns (OrdersResponse);
+  rpc ValidateOrderCode(ValidateOrderCodeRequest) returns (ValidateOrderCodeResponse);
+  rpc ValidatePickupToken(ValidatePickupTokenRequest) returns (PickupOrderResponse);
+  rpc ConfirmPickup(ConfirmPickupRequest) returns (OrderResponse);
+  rpc GetOrderStats(GetOrderStatsRequest) returns (OrderStatsResponse);
+  // Где и что покупатели заказывали раньше (без неоплаченных и отменённых) —
+  // подборке в пик: заведение, где человек уже брал бокс, идёт выше остальных.
+  rpc GetCustomerOrderHistory(CustomerOrderHistoryRequest) returns (CustomerOrderHistoryResponse);
+}
+
+message CustomerOrderHistoryRequest {
+  repeated string customer_ids = 1;  // keycloak id, не больше 1000 за вызов
+  int32 days = 2;                    // 0 — 180 дней
+}
+
+message PartnerOrderCount {
+  string partner_id = 1;
+  int32 orders = 2;
+}
+
+message CustomerOrderHistory {
+  string customer_id = 1;
+  repeated PartnerOrderCount partners = 2;
+  repeated string recent_box_ids = 3;  // последние разные боксы, не больше 20
+}
+
+message CustomerOrderHistoryResponse { repeated CustomerOrderHistory customers = 1; }
+
+message CreateOrderRequest {
+  string customer_id = 1;
+  string box_id = 2;
+  int32 quantity = 3;
+  string locale = 4;
+  string idempotency_key = 5;
+}
+
+enum OrderStatus {
+  ORDER_STATUS_UNSPECIFIED = 0;
+  PENDING = 1;
+  CONFIRMED = 2;
+  READY = 3;
+  COMPLETED = 4;
+  CANCELLED = 5;
+}
+
+message GetOrderRequest { string id = 1; }
+
+message UpdateOrderStatusRequest {
+  string id = 1;
+  OrderStatus new_status = 2;
+}
+
+message GetOrdersByPartnerRequest {
+  string partner_id = 1;
+  google.protobuf.Timestamp from = 2;
+  google.protobuf.Timestamp to = 3;
+}
+
+message ValidateOrderCodeRequest { string order_code = 1; string actor_partner_id = 2; }
+
+message ValidateOrderCodeResponse {
+  bool valid = 1;
+  string order_id = 2;
+  OrderStatus status_after = 3;
+  string error_message = 4;
+}
+
+message ValidatePickupTokenRequest {
+  string token = 1;
+  string actor_partner_id = 2;
+}
+
+message ConfirmPickupRequest {
+  string order_id = 1;
+  string actor_partner_id = 2;
+}
+
+// Скан QR/кода: детали заказа без смены статуса.
+message PickupOrderResponse {
+  bool valid = 1;
+  string order_id = 2;
+  string partner_id = 3;
+  OrderStatus status = 4;
+  int32 quantity = 5;
+  int64 total_amount_cents = 6;
+  string error_message = 7;
+}
+
+message GetOrderStatsRequest {
+  string partner_id = 1;
+  string period = 2;
+}
+
+message OrderStatsResponse {
+  int64 total_orders = 1;
+  int64 completed_orders = 2;
+  int64 gmv_cents = 3;
+  int64 partner_payout_cents = 4;
+}
+
+message OrderResponse {
+  string id = 1;
+  string partner_id = 2;
+  string customer_id = 3;
+  string box_id = 4;
+  int32 quantity = 5;
+  int64 total_amount_cents = 6;
+  OrderStatus status = 7;
+  google.protobuf.Timestamp pickup_window_start = 8;
+  google.protobuf.Timestamp pickup_window_end = 9;
+  google.protobuf.Timestamp created_at = 10;
+  string payment_url = 11;
+}
+
+message OrdersResponse { repeated OrderResponse orders = 1; }

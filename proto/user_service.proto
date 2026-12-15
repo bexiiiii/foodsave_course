@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package foodsave.v1.user;
+
+option java_multiple_files = true;
+option java_package = "kz.foodsave.proto.user";
+option java_outer_classname = "UserServiceProto";
+
+import "google/protobuf/timestamp.proto";
+
+service UserService {
+  rpc GetUser(GetUserRequest) returns (UserResponse);
+  rpc GetUsersByIds(GetUsersByIdsRequest) returns (UsersResponse);
+  rpc UpdateUserLocale(UpdateLocaleRequest) returns (UserResponse);
+  rpc EnsureUser(EnsureUserRequest) returns (UserResponse);
+  rpc GetUserByPhone(GetUserByPhoneRequest) returns (UserResponse);
+}
+
+message GetUserRequest { string user_id = 1; }
+
+message GetUsersByIdsRequest { repeated string user_ids = 1; }
+
+message GetUserByPhoneRequest { string phone = 1; }
+
+message UpdateLocaleRequest {
+  string user_id = 1;
+  string locale = 2;
+}
+
+message EnsureUserRequest {
+  string keycloak_id = 1;
+  string phone = 2;
+  string email = 3;
+  string locale = 4;
+  string first_name = 5;
+  string last_name = 6;
+  // Вернуть профиль, который человек удалил сам меньше 30 дней назад. Ставит только
+  // auth-service, когда вход отменяет удаление; блокировку это не снимает.
+  bool restore_deleted = 7;
+}
+
+message UserResponse {
+  string id = 1;
+  string keycloak_id = 2;
+  string foodsave_id = 3;
+  string phone = 4;
+  string email = 5;
+  string locale = 6;
+  bool is_active = 7;
+  google.protobuf.Timestamp created_at = 8;
+  string first_name = 9;
+  string last_name = 10;
+  string avatar_url = 11;
+  bool booking_allowed = 12;
+  google.protobuf.Timestamp restricted_until = 13;
+}
+
+message UsersResponse {
+  repeated UserResponse users = 1;
+}

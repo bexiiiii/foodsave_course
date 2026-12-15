@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package foodsave.v1.geo;
+
+option java_multiple_files = true;
+option java_package = "kz.foodsave.proto.geo";
+
+service GeoService {
+  rpc GetNearbyPartners(NearbyRequest) returns (PartnerLocationsResponse);
+  rpc GeocodeAddress(GeocodeRequest) returns (CoordinatesResponse);
+  rpc IsInGeoFence(GeoFenceRequest) returns (BoolResponse);
+}
+
+message NearbyRequest {
+  double latitude = 1;
+  double longitude = 2;
+  int32 radius_meters = 3;
+  string city_id = 4;
+}
+
+message PartnerLocation {
+  string partner_id = 1;
+  double latitude = 2;
+  double longitude = 3;
+  double distance_meters = 4;
+}
+
+message PartnerLocationsResponse { repeated PartnerLocation partners = 1; }
+
+message GeocodeRequest { string address = 1; }
+message CoordinatesResponse { double latitude = 1; double longitude = 2; bool found = 3; }
+
+message GeoFenceRequest {
+  double latitude = 1;
+  double longitude = 2;
+  double center_lat = 3;
+  double center_lng = 4;
+  int32 radius_meters = 5;
+}
+
+message BoolResponse { bool value = 1; }

@@ -1,0 +1,140 @@
+# ────────────────────────────────────────────────────────────────────────
+# Дефолтные значения. Каждый сервис в umbrella переопределяет минимум:
+#   name, image.repository, ports.http / ports.grpc, db.name, schema.
+# Опционально: env, secrets, ingress.path, resources, autoscaling.
+# ────────────────────────────────────────────────────────────────────────
+
+name: ""                # обязательное: имя сервиса (order-service, box-service, ...)
+nameOverride: ""
+fullnameOverride: ""
+
+image:
+  repository: ghcr.io/foodsave/REQUIRED
+  tag: ""               # по умолчанию = .Chart.AppVersion, но переопределяется CI
+  pullPolicy: IfNotPresent
+  pullSecrets:
+    - foodsave-registry
+
+replicaCount: 2
+
+ports:
+  http: 8080            # Spring Boot web
+  grpc: 0               # 0 = не открывать gRPC контейнер-порт; >0 — открыть
+  management: 8080      # actuator share с http (отдельный port в prod через ManagementPortConfiguration)
+
+# Probes — все сервисы поднимают actuator/health/liveness и /readiness
+probes:
+  liveness:
+    path: /actuator/health/liveness
+    initialDelaySeconds: 30
+    periodSeconds: 15
+    timeoutSeconds: 3
+    failureThreshold: 5
+  readiness:
+    path: /actuator/health/readiness
+    initialDelaySeconds: 15
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 512Mi
+  limits:
+    cpu: 1500m
+    memory: 1Gi
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+# Graceful shutdown: совпадает с spring.lifecycle.timeout-per-shutdown-phase=30s
+terminationGracePeriodSeconds: 40
+
+# preStop sleep, чтобы Service endpoints успели обновиться до того как pod начнёт drain'иться
+preStopSleepSeconds: 5
+
+podSecurityContext:
+  fsGroup: 10001
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  runAsUser: 10001
+  runAsGroup: 10001
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: false   # JVM пишет в /tmp; либо смонтировать emptyDir
+  capabilities:
+    drop: ["ALL"]
+
+# ConfigMap значения — общие для prod. Переопределяются через umbrella.
+config:
+  springProfile: prod
+  configServerUrl: http://config-server:8888
+  rabbitmqHost: rabbitmq
+  rabbitmqPort: "5672"
+  redisHost: redis-master
+  redisPort: "6379"
+  keycloakIssuerUri: https://auth.foodsave.kz/realms/foodsave
+  jvmHeapMaxPercent: "75"
+
+# Vault Agent injector аннотации — секреты подтягиваются sidecar'ом
+vault:
+  enabled: true
+  role: foodsave-service
+  # путь к секрету в Vault KV v2: secret/data/foodsave/<service-name>
+  secretPath: secret/data/foodsave/PLACEHOLDER
+
+# Произвольные env, добавляются после Vault-инжекции (override)
+extraEnv: []
+# - name: ANOTHER_VAR
+#   value: "x"
+
+# БД — каждый сервис имеет свою схему в общем кластере PostgreSQL
+db:
+  enabled: true
+  host: postgres-primary
+  port: "5432"
+  name: foodsave             # имя БД (один кластер, разные схемы)
+  schema: REQUIRED           # имя схемы (orders, boxes, menu, ...)
+  # Учётка читается из Vault: secret/data/foodsave/<service>/db {username,password}
+
+ingress:
+  enabled: false
+  className: nginx
+  host: api.foodsave.kz
+  path: /
+  pathType: Prefix
+  tls:
+    enabled: true
+    secretName: foodsave-api-tls
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: 20m
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
+
+# Service mesh / podMonitor для Prometheus
+serviceMonitor:
+  enabled: true
+  interval: 30s
+  scrapeTimeout: 10s
+  metricsPath: /actuator/prometheus
+
+# Network policies — каждый сервис ходит только в нужные backends
+networkPolicy:
+  enabled: true
+  egressAllowed:
+    - postgres
+    - rabbitmq
+    - redis
+    - vault
+    - config-server
+    - otel-collector
+
+# PodDisruptionBudget для production (защита от drain во время voluntary disruptions)
+pdb:
+  enabled: true
+  minAvailable: 1

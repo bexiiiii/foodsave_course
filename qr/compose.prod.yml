@@ -1,0 +1,40 @@
+name: foodsave-qr
+
+services:
+  qr-api:
+    container_name: foodsave-qr-api
+    build: ./backend
+    environment:
+      QR_ADMIN_TOKEN: ${QR_ADMIN_TOKEN:?set QR_ADMIN_TOKEN in qr/.env}
+      QR_PUBLIC_BASE_URL: https://qr.foodsave.kz
+      QR_DEFAULT_TARGET_URL: ${QR_DEFAULT_TARGET_URL:-https://foodsave.kz}
+      QR_DATA_FILE: /data/links.json
+      QR_PORT: 8098
+    volumes:
+      - qr-data:/data
+    networks:
+      foodsave:
+        aliases: [qr-api]
+    restart: unless-stopped
+
+  qr-web:
+    container_name: foodsave-qr-web
+    build: ./frontend
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      QR_API_ORIGIN: http://qr-api:8098
+      QR_ADMIN_TOKEN: ${QR_ADMIN_TOKEN:?set QR_ADMIN_TOKEN in qr/.env}
+    networks:
+      foodsave:
+        aliases: [qr-web]
+    restart: unless-stopped
+
+volumes:
+  qr-data:
+
+networks:
+  foodsave:
+    external: true
+    name: ${FOODSAVE_NETWORK:-foodsave_default}

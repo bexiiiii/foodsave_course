@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package foodsave.v1.pos;
+
+option java_multiple_files = true;
+option java_package = "kz.foodsave.proto.pos";
+
+service PosIntegrationService {
+  rpc SyncMenu(SyncMenuRequest) returns (SyncResult);
+  rpc TestConnection(TestConnectionRequest) returns (ConnectionStatus);
+  rpc GetAdapterTypes(GetAdapterTypesRequest) returns (AdapterTypesResponse);
+}
+
+message SyncMenuRequest { string partner_id = 1; }
+message TestConnectionRequest { string adapter_name = 1; bytes encrypted_credentials = 2; }
+message GetAdapterTypesRequest {}
+
+message SyncResult { int32 items_synced = 1; int32 items_failed = 2; string error_message = 3; }
+message ConnectionStatus { bool ok = 1; string message = 2; }
+message AdapterTypesResponse { repeated string adapter_names = 1; }

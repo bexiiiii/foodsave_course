@@ -1,0 +1,206 @@
+syntax = "proto3";
+
+package foodsave.v1.box;
+
+option java_multiple_files = true;
+option java_package = "kz.foodsave.proto.box";
+option java_outer_classname = "BoxServiceProto";
+
+import "google/protobuf/timestamp.proto";
+
+service BoxService {
+  rpc GetBox(GetBoxRequest) returns (BoxResponse);
+  rpc ReserveBox(ReserveBoxRequest) returns (ReserveBoxResponse);
+  rpc ReleaseBox(ReleaseBoxRequest) returns (ReleaseBoxResponse);
+  rpc GetBoxesByPartner(GetBoxesByPartnerRequest) returns (BoxesResponse);
+  // Сколько боксов у каждого заведения можно купить прямо сейчас — для карты
+  // и списка заведений, где счётчик должен совпадать с тем, что откроется.
+  rpc CountAvailableBoxes(PartnerBoxCountsRequest) returns (PartnerBoxCountsResponse);
+  // Подписи для истории заказов: что человек купил, даже если бокс уже
+  // распродан или заведение закрыто. GetBox для этого не годится — он
+  // намеренно отдаёт только то, что можно купить прямо сейчас.
+  rpc GetBoxTitles(BoxTitlesRequest) returns (BoxTitlesResponse);
+  // Бокс, собранный в кассе: приложение FoodSave внутри Poster складывает
+  // позиции смены в бокс, минуя кабинет партнёра.
+  rpc CreateBox(CreateBoxRequest) returns (BoxResponse);
+  rpc ListBoxTemplates(ListBoxTemplatesRequest) returns (BoxTemplatesResponse);
+  rpc CreateBoxFromTemplate(CreateBoxFromTemplateRequest) returns (BoxResponse);
+  // Управление боксами из кассы: список заведения, правка, скрытие, удаление.
+  rpc ListPartnerBoxes(ListPartnerBoxesRequest) returns (BoxesResponse);
+  rpc UpdateBox(UpdateBoxRequest) returns (BoxResponse);
+  rpc SetBoxHidden(SetBoxHiddenRequest) returns (BoxResponse);
+  rpc DeleteBox(DeleteBoxRequest) returns (DeleteBoxResponse);
+  // Живые боксы с координатами заведения — персональным рассылкам: каждому
+  // покупателю свой бокс (избранное, ближайший, самая большая скидка).
+  rpc ListLiveOffers(ListLiveOffersRequest) returns (LiveOffersResponse);
+}
+
+message GetBoxRequest { string box_id = 1; }
+
+message ReserveBoxRequest {
+  string box_id = 1;
+  string order_id = 2;
+  int32 quantity = 3;
+}
+
+message ReserveBoxResponse {
+  bool success = 1;
+  int32 remaining_quantity = 2;
+  string error_message = 3;
+}
+
+message ReleaseBoxRequest {
+  string box_id = 1;
+  string order_id = 2;
+  int32 quantity = 3;
+}
+
+message ReleaseBoxResponse { bool success = 1; }
+
+message GetBoxesByPartnerRequest {
+  string partner_id = 1;
+  bool include_unavailable = 2;
+}
+
+message BoxResponse {
+  string id = 1;
+  string partner_id = 2;
+  string title = 3;
+  int64 price_cents = 4;
+  int32 quantity_available = 5;
+  google.protobuf.Timestamp pickup_window_start = 6;
+  google.protobuf.Timestamp pickup_window_end = 7;
+  string status = 8;
+  // Корзине и заказам нужна картинка и знаменатель «осталось X из Y».
+  string image_url = 9;
+  int32 quantity_total = 10;
+  // Заведению в кассе важно видеть, скрыт бокс от покупателей или нет.
+  bool hidden = 11;
+}
+
+message BoxesResponse { repeated BoxResponse boxes = 1; }
+
+message BoxTitlesRequest { repeated string box_ids = 1; }
+
+message BoxTitle {
+  string box_id = 1;
+  string title = 2;
+  string image_url = 3;
+  // Состав бокса для экрана заказа: что именно лежит внутри.
+  repeated BoxItemLine items = 4;
+  string description = 5;
+  // Категории блюд бокса — подборка в пик узнаёт по прошлым заказам, что человек любит.
+  repeated string food_categories = 6;
+}
+
+message BoxItemLine {
+  string name = 1;
+  int32 quantity = 2;
+}
+
+message BoxTitlesResponse { repeated BoxTitle titles = 1; }
+
+message PartnerBoxCountsRequest { repeated string partner_ids = 1; }
+
+message PartnerBoxCount {
+  string partner_id = 1;
+  int32 boxes = 2;             // боксов в продаже
+  int32 quantity = 3;          // штук суммарно
+  int64 min_price_cents = 4;
+  string cover_image_url = 5;  // фото свежего бокса — обложка карточки заведения
+}
+
+message PartnerBoxCountsResponse { repeated PartnerBoxCount counts = 1; }
+
+message CreateBoxItem {
+  string name = 1;
+  int64 price_cents = 2;
+  int32 quantity = 3;
+  // Позиция из меню FoodSave, если касса её уже синхронизировала.
+  string menu_item_id = 4;
+}
+
+message CreateBoxRequest {
+  string partner_id = 1;
+  string title = 2;
+  string description = 3;
+  int64 price_cents = 4;
+  int32 quantity = 5;
+  google.protobuf.Timestamp pickup_window_start = 6;
+  google.protobuf.Timestamp pickup_window_end = 7;
+  repeated CreateBoxItem items = 8;
+  // Фото позиции из кассы: без картинки карточка в приложении выглядит пусто.
+  string image_url = 9;
+}
+
+message ListBoxTemplatesRequest { string partner_id = 1; }
+
+message BoxTemplateResponse {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  int64 default_price_cents = 4;
+  int32 default_quantity = 5;
+  int32 default_pickup_duration_minutes = 6;
+}
+
+message BoxTemplatesResponse { repeated BoxTemplateResponse templates = 1; }
+
+message CreateBoxFromTemplateRequest {
+  string partner_id = 1;
+  string template_id = 2;
+  int64 price_cents = 3;
+  int32 quantity = 4;
+  google.protobuf.Timestamp pickup_window_start = 5;
+  google.protobuf.Timestamp pickup_window_end = 6;
+}
+
+message ListPartnerBoxesRequest {
+  string partner_id = 1;
+  // Скрытые и распроданные заведению видеть нужно — это его склад.
+  bool include_hidden = 2;
+}
+
+message UpdateBoxRequest {
+  string partner_id = 1;
+  string box_id = 2;
+  string title = 3;
+  int64 price_cents = 4;
+  int32 quantity = 5;
+  google.protobuf.Timestamp pickup_window_start = 6;
+  google.protobuf.Timestamp pickup_window_end = 7;
+}
+
+message SetBoxHiddenRequest {
+  string partner_id = 1;
+  string box_id = 2;
+  bool hidden = 3;
+}
+
+message DeleteBoxRequest {
+  string partner_id = 1;
+  string box_id = 2;
+}
+
+message DeleteBoxResponse { bool deleted = 1; }
+
+message ListLiveOffersRequest { int32 limit = 1; }
+
+message LiveOffer {
+  string box_id = 1;
+  string partner_id = 2;
+  string title = 3;
+  string partner_name = 4;
+  int64 price_cents = 5;
+  int64 original_price_cents = 6;
+  double latitude = 7;
+  double longitude = 8;
+  google.protobuf.Timestamp pickup_window_end = 9;
+  int32 quantity_available = 10;
+  // Подборке в пик (обед/вечер): «с 19:00 до 21:00», если окно ещё не началось,
+  // и совпадение с любимыми категориями покупателя.
+  google.protobuf.Timestamp pickup_window_start = 11;
+  repeated string food_categories = 12;
+}
+
+message LiveOffersResponse { repeated LiveOffer offers = 1; }

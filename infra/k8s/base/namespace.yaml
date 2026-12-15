@@ -1,0 +1,43 @@
+# Базовые namespace'ы для всех окружений.
+# Применять отдельно (один раз per cluster), либо через ArgoCD/Flux root-app.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: foodsave-dev
+  labels:
+    name: foodsave-dev
+    foodsave/env: dev
+    # PodSecurity admission — restricted профиль (запрещает root, hostPath, capabilities)
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: foodsave-staging
+  labels:
+    name: foodsave-staging
+    foodsave/env: staging
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: foodsave-prod
+  labels:
+    name: foodsave-prod
+    foodsave/env: prod
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: foodsave-infra
+  labels:
+    name: foodsave-infra
+    foodsave/role: infra    # используется в NetworkPolicy egress allow

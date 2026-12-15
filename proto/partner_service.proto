@@ -1,0 +1,87 @@
+syntax = "proto3";
+
+package foodsave.v1.partner;
+
+option java_multiple_files = true;
+option java_package = "kz.foodsave.proto.partner";
+option java_outer_classname = "PartnerServiceProto";
+
+service PartnerService {
+  rpc GetPartner(GetPartnerRequest) returns (PartnerResponse);
+  rpc GetPartnerByKeycloakUserId(GetByKeycloakUserIdRequest) returns (PartnerResponse);
+  rpc GetPartnersByCity(GetPartnersByCityRequest) returns (PartnersResponse);
+  rpc UpdatePartnerStatus(UpdateStatusRequest) returns (PartnerResponse);
+  rpc GetPartnerCommissionRate(GetPartnerRequest) returns (CommissionRateResponse);
+
+  // Категории заведений живут в БД partner-service. Другим сервисам их нельзя
+  // читать напрямую — базы у сервисов разные, кросс-схемный SQL не работает.
+  rpc GetPartnerCategories(PartnerIdsRequest) returns (PartnerCategoriesResponse);
+  rpc GetPartnerIdsByCategories(CategorySlugsRequest) returns (PartnerIdsResponse);
+
+  // Кто прямо сейчас не принимает заказы (выключен приём, праздник, вне графика).
+  rpc GetClosedPartnerIds(ClosedPartnersRequest) returns (PartnerIdsResponse);
+}
+
+message ClosedPartnersRequest { repeated string partner_ids = 1; }
+
+message PartnerIdsRequest { repeated string partner_ids = 1; }
+
+message CategorySlugsRequest { repeated string category_slugs = 1; }
+
+message PartnerIdsResponse { repeated string partner_ids = 1; }
+
+message PartnerCategories {
+  string partner_id = 1;
+  repeated string category_slugs = 2;
+}
+
+message PartnerCategoriesResponse { repeated PartnerCategories partners = 1; }
+
+message GetByKeycloakUserIdRequest { string keycloak_user_id = 1; }
+
+enum PartnerStatus {
+  PARTNER_STATUS_UNSPECIFIED = 0;
+  PENDING = 1;
+  ACTIVE = 2;
+  SUSPENDED = 3;
+  REJECTED = 4;
+}
+
+message GetPartnerRequest { string id = 1; }
+
+message GetPartnersByCityRequest {
+  string city_id = 1;
+  PartnerStatus status_filter = 2;
+}
+
+message UpdateStatusRequest {
+  string id = 1;
+  PartnerStatus new_status = 2;
+  string reason = 3;
+  string actor_user_id = 4;
+}
+
+message PartnerResponse {
+  string id = 1;
+  string keycloak_user_id = 2;
+  string foodsave_id = 3;
+  string name = 4;
+  string slug = 5;
+  string city_id = 6;
+  string category_id = 7;
+  PartnerStatus status = 8;
+  double latitude = 9;
+  double longitude = 10;
+  string locale = 11;
+  string pos_type = 12;
+  bool is_active = 13;
+}
+
+message PartnersResponse {
+  repeated PartnerResponse partners = 1;
+}
+
+message CommissionRateResponse {
+  double rate_percent = 1;
+  bool is_override = 2;
+}

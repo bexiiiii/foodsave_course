@@ -1,0 +1,16 @@
+databaseChangeLog:
+  - includeAll:
+      path: changes/
+      relativeToChangelogFile: true
+  # Меню (бывший menu-service): своя схема menu в этой же базе.
+  - includeAll:
+      path: menu/
+      relativeToChangelogFile: true
+  # Отзывы (бывший review-service): своя схема reviews в этой же базе.
+  - includeAll:
+      path: reviews/
+      relativeToChangelogFile: true
+  # Гео (бывший geo-service): своя схема geo в этой же базе (PostGIS уже в public).
+  - includeAll:
+      path: geo/
+      relativeToChangelogFile: true
